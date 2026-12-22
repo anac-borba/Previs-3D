@@ -2,7 +2,7 @@
 
 Ferramenta de pré-visualização para cinema que roda no navegador. Você monta a cena, posiciona a câmera e vê o enquadramento exato que uma lente e um sensor reais produziriam. Cada plano salvo entra em um storyboard com os dados técnicos.
 
-**[Abrir a ferramenta](https://anac-borba.github.io/previs-3d/)**
+**[Abrir a ferramenta](https://anac-borba.github.io/previs/)**
 
 ![Tela da Previs 3D](docs/tela.png)
 
