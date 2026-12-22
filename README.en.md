@@ -1,0 +1,38 @@
+# Previs 3D
+
+*Leia em português: [README.md](README.md)*
+
+A film previsualization tool that runs in the browser. You build the scene, place the camera and see the exact framing a real lens and sensor would give you. Every shot you save goes into a storyboard with its technical data.
+
+**[Open the tool](https://anac-borba.github.io/Previs-3D/)** (interface in Portuguese)
+
+![Previs 3D screen](docs/tela.png)
+
+## What it does
+
+- **Camera with real optics.** The field of view comes from the focal length and the usable area of the sensor (Full Frame, ARRI Alexa 35, Super 35, Micro Four Thirds, Super 16), cropped to the chosen aspect ratio (2.39:1, 1.85:1, 16:9, 4:3), as in a real camera.
+- **Automatic shot size.** The app finds the closest actor inside the frame, works out the frame height at that distance and tells you whether it is a close-up, medium shot, cowboy shot, wide shot and so on.
+- **Lights with color temperature.** Spotlights with temperature in Kelvin, intensity, beam angle and shadows.
+- **Storyboard.** Save shots, click one to return to its framing, and export the sheet as a PNG with the lens, sensor, height and tilt of each frame.
+- **Project files.** The scene is saved in the browser and can be exported and opened as JSON.
+
+## How it works
+
+The core math is in [`optica.js`](optica.js):
+
+- field of view: `2 · atan(sensor dimension / (2 · focal length))`;
+- frame height at distance `d`: `2 · d · tan(vertical FOV / 2)`;
+- the canvas camera sees slightly beyond the usable area, and the matte shows the exact crop without distorting the field.
+
+The scene uses Three.js with two views: the set, showing the camera's view pyramid, and the camera, with a rule-of-thirds grid and data along the bottom.
+
+## Run locally
+
+```bash
+python3 -m http.server 8000   # opens at http://localhost:8000
+npm test                      # tests for the optics (Node 22)
+```
+
+## License
+
+MIT
