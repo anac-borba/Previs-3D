@@ -1,0 +1,11 @@
+export * from './espacos.js';
+export * from './lut.js';
+export * from './cdl.js';
+export * from './delta.js';
+export * from './projeto.js';
+export * from './video.js';
+export {
+  rgbToLab as rgbParaLab, labToRgb as labParaRgb, imageStats as estatisticas, createTransfer as criarTransferencia,
+  generateLut as gerarLUT, identityLut as identidade, toCube as paraCube, parseCube as lerCube, applyLut as aplicar,
+} from './lut.js';
+export const VERSAO = '2.0.0';

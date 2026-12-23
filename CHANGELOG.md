@@ -2,6 +2,16 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
+## 2.0.0 — 2026-12-23
+
+- Catálogo de câmeras de cinema (ARRI, Sony, RED, Blackmagic, Panasonic) e jogos de lentes reais, inclusive anamórficas 2x; a focal pula para as distâncias que existem no jogo escolhido.
+- Luz do sol pela data, hora e lugar, com hora dourada e hora azul; posição conferida com o pysolar (erro abaixo de 0,5°).
+- Movimento de câmera entre dois pontos marcados, com prévia animada e salvo junto com o plano.
+- Storyboard em PDF, gerado no navegador.
+- Os planos vão para o projeto Lumière e aparecem nas outras ferramentas; a cena também fica salva no arquivo .lumiere.
+- Three.js empacotado com o app (funciona offline), interface em português e inglês, modo claro e escuro.
+- Código em TypeScript; teste de ponta a ponta no navegador.
+
 ## 1.0.0 — 22/12/2026
 
 Primeira versão estável.

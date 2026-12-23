@@ -1,0 +1,39 @@
+:root{--fundo:#15141d;--painel:#1c1a26;--painel2:#242130;--texto:#f1eff8;--suave:#aaa6bf;--fraco:#77738c;--linha:rgba(255,255,255,.1);
+  --c1:#7c9cff;--c2:#3fd6b0;--c3:#ffcf5a;--c4:#ff6f91;--acento:var(--c3);--sobre-acento:#17151f;--mono:'JetBrains Mono',ui-monospace,monospace;color-scheme:dark}
+[data-modo=claro]{--fundo:#fbf3ec;--painel:#f6e9de;--painel2:#efdccd;--texto:#2a1d2f;--suave:#5e4b5a;--fraco:#8f7b88;--linha:rgba(42,29,47,.14);
+  --c1:#7a5cf0;--c2:#e0458f;--c3:#e5533f;--c4:#d98a00;--sobre-acento:#fff;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:14px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+.lm-topo{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--linha);flex-wrap:wrap;position:relative}
+.lm-topo:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4));opacity:.8}
+.lm-marca{font-family:Unbounded,Inter,sans-serif;font-weight:700;font-size:15px;text-decoration:none;color:var(--texto);letter-spacing:-.01em}
+.lm-marca span{background:linear-gradient(100deg,var(--c1),var(--c2) 35%,var(--c3) 65%,var(--c4));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lm-fluxo{display:flex;gap:4px;flex-wrap:wrap}
+.lm-fluxo a{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;font-size:13px;color:var(--suave);text-decoration:none;border:1px solid transparent}
+.lm-fluxo a i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 10px Inter;font-style:normal;border:2px solid var(--cor);color:var(--cor)}
+.lm-fluxo a:hover{color:var(--texto);background:var(--painel)}
+.lm-fluxo a[aria-current]{color:var(--texto);border-color:var(--linha);background:var(--painel)}
+.lm-fluxo a[aria-current] i{background:var(--cor);color:var(--sobre-acento)}
+.lm-projeto{margin-left:auto;display:flex;align-items:center;gap:8px}
+.lm-projeto input{font:600 13px Inter;color:var(--texto);background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 8px;width:190px}
+.lm-projeto input:hover,.lm-projeto input:focus{border-color:var(--linha);outline:none;background:var(--painel)}
+.lm-contagem{font-size:12px;color:var(--fraco)}
+button,.botao{font:inherit;color:var(--texto);background:var(--painel2);border:1px solid var(--linha);border-radius:8px;padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.2s}
+button:hover,.botao:hover{border-color:var(--acento)}
+button:disabled{opacity:.45;cursor:default;border-color:var(--linha)}
+button.primario{background:var(--acento);color:var(--sobre-acento);border-color:var(--acento);font-weight:600}
+button.pequeno{padding:4px 9px;font-size:12px}
+select,input[type=text],input[type=number]{font:inherit;color:var(--texto);background:var(--painel2);border:1px solid var(--linha);border-radius:8px;padding:6px 9px}
+input[type=range]{width:100%;accent-color:var(--acento)}
+.lm-botoes{display:flex;gap:6px}
+.lm-botoes button{width:32px;height:32px;border-radius:50%;padding:0;font-weight:600;font-size:11px}
+.lm-botoes svg{width:16px;height:16px}
+.lm-botoes .sol{display:none}[data-modo=claro] .lm-botoes .sol{display:block}[data-modo=claro] .lm-botoes .lua{display:none}
+.lm-aviso{position:fixed;right:16px;bottom:16px;z-index:60;max-width:360px;background:var(--painel);border:1px solid var(--linha);border-left:3px solid var(--acento);border-radius:10px;padding:10px 14px;box-shadow:0 18px 40px -20px #000;font-size:13px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.lm-aviso.on{opacity:1;transform:none}
+.lm-menu{position:relative}
+.lm-menu>div{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;background:var(--painel);border:1px solid var(--linha);border-radius:10px;padding:6px;display:none;z-index:40;box-shadow:0 20px 40px -20px #000}
+.lm-menu.on>div{display:block}
+.lm-menu>div button{width:100%;justify-content:flex-start;background:transparent;border:0;padding:8px 10px}
+.lm-menu>div button:hover{background:var(--painel2)}
+.lm-menu hr{border:0;border-top:1px solid var(--linha);margin:4px 0}

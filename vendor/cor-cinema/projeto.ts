@@ -1,0 +1,160 @@
+import type { Cdl } from './cdl.js';
+
+export type Ferramenta = 'previs' | 'continuidade' | 'analisador' | 'lut';
+
+export interface Plano {
+  id: string;
+  nome: string;
+  camera?: string;
+  sensor?: { largura: number; altura: number };
+  focal?: number;
+  proporcao?: number;
+  posicao?: [number, number, number];
+  alvo?: [number, number, number];
+  rotacao?: [number, number, number];
+  lente?: string;
+  anamorfico?: number;
+  tipo?: string;
+  sujeito?: string;
+  hfov?: number;
+  movimento?: { posicao: [number, number, number]; rotacao: [number, number, number]; focal?: number; duracao: number } | null;
+  notas?: string;
+  quadro?: string;
+}
+
+export interface Referencia {
+  id: string;
+  plano?: string;
+  nome: string;
+  imagem: string;
+  origem: Ferramenta;
+}
+
+export interface Analise {
+  id: string;
+  plano?: string;
+  nome: string;
+  proporcao?: string;
+  paleta?: string[];
+  luz?: string;
+  cortes?: number[];
+  faixaDeCor?: string[];
+}
+
+export interface Look {
+  id: string;
+  plano?: string;
+  nome: string;
+  espacoEntrada: string;
+  espacoSaida: string;
+  cdl?: Cdl;
+  referencia?: string;
+  intensidade?: number;
+}
+
+export interface Diferenca {
+  tipo: string;
+  x: number;
+  y: number;
+  largura: number;
+  altura: number;
+  deltaE?: number;
+}
+
+export interface Comparacao {
+  id: string;
+  plano?: string;
+  takeA: string;
+  takeB: string;
+  diferencas: Diferenca[];
+}
+
+export interface Projeto {
+  formato: 'lumiere';
+  versao: 1;
+  titulo: string;
+  criadoEm: string;
+  atualizadoEm: string;
+  planos: Plano[];
+  referencias: Referencia[];
+  analises: Analise[];
+  looks: Look[];
+  comparacoes: Comparacao[];
+  extras?: Record<string, unknown>;
+}
+
+export type Secao = 'planos' | 'referencias' | 'analises' | 'looks' | 'comparacoes';
+const SECOES: Secao[] = ['planos', 'referencias', 'analises', 'looks', 'comparacoes'];
+export const CHAVE_NAVEGADOR = 'lumiere:projeto';
+
+export function novoId(prefixo = 'id'): string {
+  const aleatorio = globalThis.crypto?.randomUUID?.().slice(0, 8) ?? Math.random().toString(36).slice(2, 10);
+  return `${prefixo}-${aleatorio}`;
+}
+
+export function createProject(titulo = 'Projeto sem título'): Projeto {
+  const agora = new Date().toISOString();
+  return { formato: 'lumiere', versao: 1, titulo, criadoEm: agora, atualizadoEm: agora, planos: [], referencias: [], analises: [], looks: [], comparacoes: [] };
+}
+
+export function validateProject(obj: unknown): { ok: boolean; erros: string[] } {
+  const erros: string[] = [];
+  const p = obj as Partial<Projeto> | null;
+  if (!p || typeof p !== 'object') return { ok: false, erros: ['O arquivo não é um objeto JSON.'] };
+  if (p.formato !== 'lumiere') erros.push('O campo "formato" precisa ser "lumiere".');
+  if (p.versao !== 1) erros.push(`Versão ${String(p.versao)} não suportada (esperado 1).`);
+  if (typeof p.titulo !== 'string') erros.push('O projeto precisa de um título.');
+  for (const s of SECOES) {
+    const lista = (p as Record<string, unknown>)[s];
+    if (lista === undefined) continue;
+    if (!Array.isArray(lista)) { erros.push(`"${s}" precisa ser uma lista.`); continue; }
+    const ids = new Set<string>();
+    lista.forEach((item, i) => {
+      if (!item || typeof item.id !== 'string') erros.push(`${s}[${i}] não tem id.`);
+      else if (ids.has(item.id)) erros.push(`${s}: id repetido "${item.id}".`);
+      else ids.add(item.id);
+    });
+  }
+  const planos = new Set((p.planos ?? []).map((x) => x.id));
+  for (const s of SECOES.filter((x) => x !== 'planos'))
+    for (const item of ((p as Record<string, unknown>)[s] as { plano?: string; id: string }[] | undefined) ?? [])
+      if (item.plano && !planos.has(item.plano)) erros.push(`${s} "${item.id}" aponta para um plano que não existe ("${item.plano}").`);
+  return { ok: erros.length === 0, erros };
+}
+
+export function parseProject(texto: string): Projeto {
+  let obj: unknown;
+  try { obj = JSON.parse(texto); } catch { throw new Error('O arquivo não é um JSON válido.'); }
+  const { ok, erros } = validateProject(obj);
+  if (!ok) throw new Error(erros.join(' '));
+  const p = obj as Projeto;
+  for (const s of SECOES) p[s] = (p[s] ?? []) as never;
+  return p;
+}
+
+export function serializeProject(p: Projeto): string {
+  return JSON.stringify(p, null, 2);
+}
+
+export function addToProject<S extends Secao>(p: Projeto, secao: S, item: Projeto[S][number]): Projeto {
+  const lista = (p[secao] as { id: string }[]).filter((x) => x.id !== (item as { id: string }).id);
+  return { ...p, [secao]: [...lista, item], atualizadoEm: new Date().toISOString() };
+}
+
+export function removeFromProject(p: Projeto, secao: Secao, id: string): Projeto {
+  return { ...p, [secao]: (p[secao] as { id: string }[]).filter((x) => x.id !== id), atualizadoEm: new Date().toISOString() };
+}
+
+function armazenamento(): Storage | null {
+  try { return (globalThis as { localStorage?: Storage }).localStorage ?? null; } catch { return null; }
+}
+
+export function loadFromBrowser(): Projeto | null {
+  const t = armazenamento()?.getItem(CHAVE_NAVEGADOR);
+  if (!t) return null;
+  try { return parseProject(t); } catch { return null; }
+}
+
+export function saveToBrowser(p: Projeto): boolean {
+  try { armazenamento()?.setItem(CHAVE_NAVEGADOR, serializeProject(p)); return true; } catch { return false; }
+}

@@ -25,8 +25,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm test
-      - run: mkdir site && cp index.html optica.js app.js site/
+      - run: npm ci
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
