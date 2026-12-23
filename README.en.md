@@ -18,6 +18,15 @@ A film previsualization tool that runs in the browser. You build the scene, plac
 
 ## How it works
 
+```mermaid
+flowchart LR
+  esc["Lens, sensor,<br/>aspect ratio and distance"] --> opt["optica.js<br/>field of view and frame height"]
+  opt --> cena["3D scene<br/>Three.js"]
+  cena --> set["Set view<br/>view frustum"]
+  cena --> cam["Camera view<br/>letterbox and rule-of-thirds grid"]
+  cam --> sb["Storyboard as PNG"]
+```
+
 The core math is in [`optica.js`](optica.js):
 
 - field of view: `2 · atan(sensor dimension / (2 · focal length))`;
