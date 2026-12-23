@@ -2,6 +2,11 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
+## 2.3.0 — 2026-12-23
+
+- Planta de luz, razão de contraste e diagrama.
+- Lista de planos e ordem de filmagem.
+
 ## 2.2.0 — 2026-12-23
 
 - Lugares nórdicos, horário de verão europeu e resumo do dia com o tipo de noite.

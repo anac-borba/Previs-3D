@@ -11,6 +11,12 @@ A film previsualization tool that runs in the browser. You build the scene, plac
 
 Part of **[The Lumière project](https://anac-borba.github.io/en/projeto-lumiere/)**: the four tools share a `.lumiere` project file and the [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote) color library. Portuguese and English interface, light and dark mode, works offline. Written in TypeScript.
 
+## New in 2.3
+
+- Lighting plan: three-point, Rembrandt, side window and practical lamp with backlight setups, placed around the actor in frame and aimed at their face.
+- Contrast ratio on the face, from the light reaching each side, and a top-down lighting diagram as .svg and .png.
+- Shot list as .csv and a shooting order that groups shots sharing the same camera position and lighting.
+
 ## New in 2.2
 
 - Summer light at high latitudes: Stockholm, Uppsala, Fårö and Reykjavík, with European summer time set from the date.

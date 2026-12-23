@@ -11,6 +11,12 @@ Ferramenta de pré-visualização para cinema que roda no navegador. Você monta
 
 Faz parte do **[Projeto Lumière](https://anac-borba.github.io/projeto-lumiere/)**: as quatro ferramentas compartilham um arquivo de projeto `.lumiere` e a biblioteca de cor [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote). Interface em português e inglês, modo claro e escuro, funciona offline. Código em TypeScript.
 
+## Novo na versão 2.3
+
+- Planta de luz: esquemas de três pontos, Rembrandt, janela lateral e abajur com contraluz, montados em volta do ator em foco e mirando o rosto dele.
+- Razão de contraste no rosto, calculada pela luz que chega em cada lado, e diagrama de luz visto de cima em .svg e .png.
+- Lista de planos em .csv e ordem de filmagem, que junta os planos com a mesma posição de câmera e a mesma luz.
+
 ## Novo na versão 2.2
 
 - Luz de verão em latitudes altas: Estocolmo, Uppsala, Fårö e Reykjavík, com o horário de verão europeu ajustado pela data.
