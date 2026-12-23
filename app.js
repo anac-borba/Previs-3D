@@ -2,10 +2,9 @@
 (() => {
   const O = window.Optica;
   const $ = (id) => document.getElementById(id);
-  const CAMADA_SET = 1; // itens que só aparecem na vista do set (rótulos, corpo da câmera, guias)
+  const CAMADA_SET = 1;
   const rad = (g) => (g * Math.PI) / 180;
 
-  // ---------- Estado ----------
   let proximoId = 1;
   const estado = {
     camera: { x: 0, z: 5.2, altura: 1.6, pan: 0, tilt: -4, roll: 0, focal: 35, sensor: 'Super 35', proporcao: '2.39:1' },
@@ -14,7 +13,6 @@
   };
   let selecionado = null;
 
-  // ---------- Cena ----------
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x0c0d10);
   cena.fog = new THREE.Fog(0x0c0d10, 18, 45);
@@ -26,7 +24,6 @@
   const grade = new THREE.GridHelper(40, 40, 0x3a3d45, 0x24262c);
   grade.position.y = 0.002;
   cena.add(grade);
-  // Parede de fundo, para a luz ter onde bater.
   const parede = new THREE.Mesh(new THREE.PlaneGeometry(20, 6), new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1 }));
   parede.position.set(0, 3, -4);
   parede.receiveShadow = true;
@@ -35,7 +32,6 @@
   const grupoItens = new THREE.Group();
   cena.add(grupoItens);
 
-  // ---------- Renderizadores ----------
   function criarRenderer(canvas) {
     const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -57,10 +53,9 @@
     camSet.lookAt(alvo);
   }
 
-  const camFilme = new THREE.PerspectiveCamera(30, 1, 0.05, 200); // o que a câmera vê (camada 0)
-  const camOtica = new THREE.PerspectiveCamera(30, 2.39, 0.05, 200); // só a área útil, para medir
+  const camFilme = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
+  const camOtica = new THREE.PerspectiveCamera(30, 2.39, 0.05, 200);
 
-  // Corpo da câmera e pirâmide de visão (só no set).
   const corpoCamera = new THREE.Group();
   {
     const mat = new THREE.MeshStandardMaterial({ color: 0xe9b44c, roughness: 0.5 });
@@ -77,9 +72,7 @@
   piramide.layers.set(CAMADA_SET);
   cena.add(piramide);
 
-  // ---------- Itens ----------
   function kelvinParaCor(k) {
-    // Aproximação de Tanner Helland para a cor de um corpo negro.
     const t = k / 100;
     let r, g, b;
     if (t <= 66) { r = 255; g = 99.47 * Math.log(t) - 161.12; b = t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04; }
@@ -117,7 +110,7 @@
       const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), mat);
       cabeca.position.y = h - 0.11;
       const nariz = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-      nariz.position.set(0, h - 0.1, -0.12); // frente do ator = -Z local
+      nariz.position.set(0, h - 0.1, -0.12);
       [corpo, cabeca, nariz].forEach((m) => { m.castShadow = true; m.receiveShadow = true; g.add(m); });
       const r = rotuloSprite(item.nome);
       r.position.y = h + 0.35;
@@ -183,7 +176,6 @@
     salvarLocal();
   }
 
-  // ---------- Câmera ----------
   function areaDaJanela() {
     const v = $('vCam');
     const W = v.clientWidth, H = v.clientHeight, A = O.PROPORCOES[estado.camera.proporcao];
@@ -198,7 +190,6 @@
     const euler = new THREE.Euler(rad(c.tilt), rad(c.pan), rad(c.roll), 'YXZ');
     [camFilme, camOtica, corpoCamera].forEach((o) => { o.position.copy(pos); o.rotation.copy(euler); });
 
-    // A câmera do canvas vê um pouco além da área útil; a janela com tarja mostra o quadro exato.
     const j = areaDaJanela();
     camFilme.aspect = j.W / j.H;
     camFilme.fov = 2 * Math.atan(Math.tan(rad(fov.vertical) / 2) * (j.H / j.h)) * 180 / Math.PI;
@@ -210,7 +201,6 @@
     $('janela').style.width = j.w + 'px';
     $('janela').style.height = j.h + 'px';
 
-    // Pirâmide de visão com 6 m de comprimento.
     const d = 6, th = Math.tan(rad(fov.vertical) / 2) * d, tw = th * A;
     const cantos = [[-tw, th], [tw, th], [tw, -th], [-tw, -th]].map(([x, y]) => new THREE.Vector3(x, y, -d));
     const pts = [];
@@ -224,7 +214,6 @@
     desenharHud();
   }
 
-  // Ator mais próximo dentro do quadro e o plano que ele ocupa.
   function sujeito(fovV) {
     let melhor = null;
     estado.itens.filter((i) => i.tipo === 'ator').forEach((a) => {
@@ -253,7 +242,6 @@
     ].join('');
   }
 
-  // ---------- Controles da câmera ----------
   const CONTROLES = [
     ['focal', 'oFocal', (v) => v + ' mm'],
     ['altura', 'oAltura', (v) => fmt(+v, 2) + ' m'],
@@ -286,7 +274,6 @@
     sincronizarControles(); atualizarCamera(); salvarLocal();
   });
 
-  // ---------- Lista e propriedades ----------
   const CORES_TIPO = { luz: '#f3d28a', objeto: '#8a7a68' };
   function desenharLista() {
     const ul = $('lista');
@@ -349,7 +336,6 @@
     reconstruirCena(); atualizarCamera(); salvarLocal();
   });
 
-  // ---------- Interação na vista do set ----------
   const ray = new THREE.Raycaster();
   ray.layers.enableAll();
   const planoChao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -401,7 +387,6 @@
     atualizarOrbita();
   }, { passive: false });
 
-  // ---------- Storyboard ----------
   function capturarQuadro() {
     rCam.render(cena, camFilme);
     const j = areaDaJanela();
@@ -444,7 +429,6 @@
     });
   }
 
-  // Folha de storyboard em PNG: três quadros por linha, com os dados técnicos.
   $('exportar').addEventListener('click', async () => {
     if (!estado.planos.length) { alertaSuave('Salve pelo menos um plano antes de exportar.'); return; }
     const imgs = await Promise.all(estado.planos.map((p) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = p.img; })));
@@ -474,7 +458,6 @@
   function baixar(url, nome) { const a = document.createElement('a'); a.href = url; a.download = nome; a.click(); }
   function alertaSuave(msg) { const s = $('storyboard'); const v = s.innerHTML; s.innerHTML = `<span class="vazio">${msg}</span>`; setTimeout(() => desenharStoryboard(), 2200); }
 
-  // ---------- Projeto ----------
   const CHAVE = 'previs3d.v1';
   function salvarLocal() { try { localStorage.setItem(CHAVE, JSON.stringify({ camera: estado.camera, itens: estado.itens, planos: estado.planos })); } catch (e) { /* sem armazenamento */ } }
   function carregar(dados) {
@@ -498,7 +481,6 @@
     e.target.value = '';
   });
 
-  // ---------- Cena inicial ----------
   function cenaExemplo() {
     adicionar('ator', { nome: 'Marta', x: -0.75, z: 0.4, rot: -90, cor: '#b86a5b' });
     adicionar('ator', { nome: 'Davi', x: 0.75, z: 0.4, rot: 90, altura: 1.78, cor: '#5b7fb8' });
