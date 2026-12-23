@@ -214,7 +214,19 @@ export function espaco(id: string): EspacoDeCor {
   return e;
 }
 
-export function criarConversao(de: string, para: string): (rgb: Rgb) => Rgb {
+export interface OpcoesDeConversao {
+  altasLuzes?: 'cortar' | 'suave';
+  joelho?: number;
+}
+
+export function comprimirAltasLuzes(v: number, joelho = 0.8): number {
+  if (v <= joelho) return v;
+  const r = 1 - joelho;
+  const x = (v - joelho) / r;
+  return joelho + (r * x) / (1 + x);
+}
+
+export function criarConversao(de: string, para: string, opcoes: OpcoesDeConversao = {}): (rgb: Rgb) => Rgb {
   const A = espaco(de), B = espaco(para);
   const ca = CURVAS[A.curva], cb = CURVAS[B.curva];
   const viaAces = A.gamut !== B.gamut && A.gamut !== 'ap0' && B.gamut !== 'ap0' && (ADAPTACAO_DA_CAMERA[A.gamut] || ADAPTACAO_DA_CAMERA[B.gamut]);
@@ -223,14 +235,19 @@ export function criarConversao(de: string, para: string): (rgb: Rgb) => Rgb {
     : viaAces
       ? multiplicar(matrizEntreGamuts('ap0', B.gamut, adaptacaoEntre('ap0', B.gamut)), matrizEntreGamuts(A.gamut, 'ap0', adaptacaoEntre(A.gamut, 'ap0')))
       : matrizEntreGamuts(A.gamut, B.gamut, adaptacaoEntre(A.gamut, B.gamut));
+  const suave = opcoes.altasLuzes === 'suave' && B.tipo === 'tela' && A.tipo !== 'tela', joelho = opcoes.joelho ?? 0.8;
   return ([r, g, b]) => {
     let v: Rgb = [ca.paraLinear(r), ca.paraLinear(g), ca.paraLinear(b)];
     if (M) v = aplicarMatriz(M, v);
     if (A.curva === 'acescc' && B.gamut === 'ap0') v = [Math.max(0, v[0]), Math.max(0, v[1]), Math.max(0, v[2])];
+    if (suave) {
+      const m = Math.max(v[0], v[1], v[2]);
+      if (m > joelho) { const k = comprimirAltasLuzes(m, joelho) / m; v = [v[0] * k, v[1] * k, v[2] * k]; }
+    }
     return [cb.deLinear(v[0]), cb.deLinear(v[1]), cb.deLinear(v[2])];
   };
 }
 
-export function converter(rgb: Rgb, de: string, para: string): Rgb {
-  return criarConversao(de, para)(rgb);
+export function converter(rgb: Rgb, de: string, para: string, opcoes: OpcoesDeConversao = {}): Rgb {
+  return criarConversao(de, para, opcoes)(rgb);
 }
