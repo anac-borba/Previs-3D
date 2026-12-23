@@ -46,3 +46,40 @@ export function direcaoNaCena(p: PosicaoDoSol, norteDaCena = 0): [number, number
   const az = rad(p.azimute - norteDaCena), el = rad(p.elevacao);
   return [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
 }
+
+export type Noite = 'normal' | 'nautica' | 'clara' | 'sol-da-meia-noite' | 'noite-polar';
+
+export interface ResumoDoDia {
+  nascer: number | null;
+  por: number | null;
+  meioDia: number;
+  elevacaoMaxima: number;
+  elevacaoMinima: number;
+  minutosDourados: number;
+  noite: Noite;
+}
+
+export function resumoDoDia(ano: number, mes: number, dia: number, latitude: number, longitude: number, fuso: number, passo = 2): ResumoDoDia {
+  let nascer: number | null = null, por: number | null = null, meioDia = 0, max = -90, min = 90, dourados = 0, anterior: number | null = null;
+  for (let m = 0; m <= 1440; m += passo) {
+    const e = posicaoDoSol(new Date(Date.UTC(ano, mes - 1, dia, 0, m) - fuso * 3600000), latitude, longitude).elevacao;
+    if (e > max) { max = e; meioDia = m; }
+    if (e < min) min = e;
+    if (m < 1440 && e > -4 && e < 6) dourados += passo;
+    if (anterior !== null) {
+      if (anterior < -0.833 && e >= -0.833 && nascer === null) nascer = m - passo * ((e + 0.833) / (e - anterior));
+      if (anterior >= -0.833 && e < -0.833) por = m - passo * ((e + 0.833) / (e - anterior));
+    }
+    anterior = e;
+  }
+  const noite: Noite = max < -0.833 ? 'noite-polar' : min > -0.833 ? 'sol-da-meia-noite' : min > -6 ? 'clara' : min > -12 ? 'nautica' : 'normal';
+  return { nascer, por, meioDia, elevacaoMaxima: max, elevacaoMinima: min, minutosDourados: dourados, noite };
+}
+
+export function emHorarioDeVeraoEuropeu(ano: number, mes: number, dia: number): boolean {
+  const ultimoDomingo = (m: number) => { const d = new Date(Date.UTC(ano, m, 0)); return d.getUTCDate() - d.getUTCDay(); };
+  const hoje = Date.UTC(ano, mes - 1, dia);
+  return hoje >= Date.UTC(ano, 2, ultimoDomingo(3)) && hoje < Date.UTC(ano, 9, ultimoDomingo(10));
+}
+
+export const hhmm = (minutos: number) => { const m = Math.round(minutos) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };

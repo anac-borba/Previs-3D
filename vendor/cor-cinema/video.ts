@@ -84,3 +84,57 @@ export function averageColor(img: ImageLike, passo = 4): string {
   }
   return hex(labToRgb(L / c, A / c, B / c));
 }
+
+export interface Ritmo { planos: number; duracaoMedia: number; mediana: number; desvio: number; maisCurto: number; maisLongo: number; variacao: number }
+
+export function rhythmStats(duracoes: number[]): Ritmo {
+  const d = duracoes.filter((x) => x > 0).sort((a, b) => a - b);
+  if (!d.length) return { planos: 0, duracaoMedia: 0, mediana: 0, desvio: 0, maisCurto: 0, maisLongo: 0, variacao: 0 };
+  const media = d.reduce((a, b) => a + b, 0) / d.length;
+  const mediana = d.length % 2 ? d[(d.length - 1) / 2] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2;
+  const desvio = Math.sqrt(d.reduce((a, b) => a + (b - media) ** 2, 0) / d.length);
+  return { planos: d.length, duracaoMedia: media, mediana, desvio, maisCurto: d[0], maisLongo: d[d.length - 1], variacao: media ? desvio / media : 0 };
+}
+
+export function compareRhythm(a: Ritmo, b: Ritmo): { razao: number; maisLento: 'a' | 'b' | 'igual' } {
+  if (!a.duracaoMedia || !b.duracaoMedia) return { razao: 1, maisLento: 'igual' };
+  const razao = a.duracaoMedia / b.duracaoMedia;
+  return { razao, maisLento: Math.abs(razao - 1) < 0.05 ? 'igual' : razao > 1 ? 'a' : 'b' };
+}
+
+export interface Trecho { inicio: number; fim: number }
+export interface AnaliseDeAudio { janela: number; niveis: number[]; limiar: number; silencios: Trecho[]; fracaoDeSilencio: number }
+
+export function analyzeAudio(amostras: Float32Array, taxa: number, op: { janela?: number; limiar?: number; minimo?: number } = {}): AnaliseDeAudio {
+  const janela = op.janela ?? 0.1, minimo = op.minimo ?? 0.6;
+  const n = Math.max(1, Math.round(taxa * janela));
+  const niveis: number[] = [];
+  for (let i = 0; i < amostras.length; i += n) {
+    let s = 0, c = 0;
+    for (let k = i; k < Math.min(amostras.length, i + n); k++) { s += amostras[k] * amostras[k]; c++; }
+    niveis.push(c ? 10 * Math.log10(s / c + 1e-12) : -120);
+  }
+  const ordenados = [...niveis].sort((a, b) => a - b);
+  const piso = ordenados[Math.floor(ordenados.length * 0.05)] ?? -120;
+  const limiar = op.limiar ?? Math.max(-55, Math.min(-35, piso + 10));
+  const silencios: Trecho[] = [];
+  let inicio = -1;
+  niveis.forEach((v, i) => {
+    if (v < limiar && inicio < 0) inicio = i;
+    if ((v >= limiar || i === niveis.length - 1) && inicio >= 0) {
+      const fim = v >= limiar ? i : i + 1;
+      if ((fim - inicio) * janela >= minimo) silencios.push({ inicio: inicio * janela, fim: fim * janela });
+      inicio = -1;
+    }
+  });
+  const total = niveis.length * janela;
+  const silencio = silencios.reduce((a, t) => a + t.fim - t.inicio, 0);
+  return { janela, niveis, limiar, silencios, fracaoDeSilencio: total ? silencio / total : 0 };
+}
+
+export function silenceIn(a: AnaliseDeAudio, trecho: Trecho): number {
+  const dur = trecho.fim - trecho.inicio;
+  if (dur <= 0) return 0;
+  const s = a.silencios.reduce((acc, t) => acc + Math.max(0, Math.min(t.fim, trecho.fim) - Math.max(t.inicio, trecho.inicio)), 0);
+  return s / dur;
+}

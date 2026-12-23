@@ -11,6 +11,12 @@ Ferramenta de pré-visualização para cinema que roda no navegador. Você monta
 
 Faz parte do **[Projeto Lumière](https://anac-borba.github.io/projeto-lumiere/)**: as quatro ferramentas compartilham um arquivo de projeto `.lumiere` e a biblioteca de cor [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote). Interface em português e inglês, modo claro e escuro, funciona offline. Código em TypeScript.
 
+## Novo na versão 2.2
+
+- Luz de verão em latitudes altas: Estocolmo, Uppsala, Fårö e Reykjavík, com o horário de verão europeu ajustado pela data.
+- Resumo do dia: nascer, pôr e meio-dia solar, e um aviso quando a noite não escurece de todo, quando há noite branca, sol da meia-noite ou noite polar.
+- Atalhos para o meio-dia solar e para o fim de tarde.
+
 ## Novo na versão 2.0
 
 - **Câmeras e lentes reais.** Catálogo com ARRI Alexa 35, Mini LF, Sony Venice 2, RED V-Raptor, Blackmagic e outras, e jogos de lentes como ARRI Signature, Cooke S4/i e Zeiss Supreme. A focal pula para as distâncias que existem no jogo, e as anamórficas 2x dobram o campo horizontal.

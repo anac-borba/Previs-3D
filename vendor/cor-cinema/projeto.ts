@@ -1,6 +1,6 @@
 import type { Cdl } from './cdl.js';
 
-export type Ferramenta = 'previs' | 'continuidade' | 'analisador' | 'lut';
+export type Ferramenta = 'caderno' | 'previs' | 'continuidade' | 'analisador' | 'lut';
 
 export interface Plano {
   id: string;
@@ -25,6 +25,7 @@ export interface Plano {
 export interface Referencia {
   id: string;
   plano?: string;
+  filme?: string;
   nome: string;
   imagem: string;
   origem: Ferramenta;
@@ -33,7 +34,11 @@ export interface Referencia {
 export interface Analise {
   id: string;
   plano?: string;
+  filme?: string;
   nome: string;
+  ritmo?: { planos: number; duracaoMedia: number; mediana: number };
+  silencio?: number;
+  escalas?: Record<string, number>;
   proporcao?: string;
   paleta?: string[];
   luz?: string;
@@ -44,6 +49,7 @@ export interface Analise {
 export interface Look {
   id: string;
   plano?: string;
+  filme?: string;
   nome: string;
   espacoEntrada: string;
   espacoSaida: string;
@@ -64,9 +70,22 @@ export interface Diferenca {
 export interface Comparacao {
   id: string;
   plano?: string;
+  filme?: string;
   takeA: string;
   takeB: string;
   diferencas: Diferenca[];
+}
+
+export interface Filme {
+  id: string;
+  titulo: string;
+  diretor?: string;
+  ano?: number;
+  fotografia?: string;
+  notas?: string;
+  tags?: string[];
+  capa?: string;
+  criadoEm?: string;
 }
 
 export interface Projeto {
@@ -80,11 +99,12 @@ export interface Projeto {
   analises: Analise[];
   looks: Look[];
   comparacoes: Comparacao[];
+  filmes: Filme[];
   extras?: Record<string, unknown>;
 }
 
-export type Secao = 'planos' | 'referencias' | 'analises' | 'looks' | 'comparacoes';
-const SECOES: Secao[] = ['planos', 'referencias', 'analises', 'looks', 'comparacoes'];
+export type Secao = 'planos' | 'referencias' | 'analises' | 'looks' | 'comparacoes' | 'filmes';
+const SECOES: Secao[] = ['planos', 'referencias', 'analises', 'looks', 'comparacoes', 'filmes'];
 export const CHAVE_NAVEGADOR = 'lumiere:projeto';
 
 export function novoId(prefixo = 'id'): string {
@@ -94,7 +114,7 @@ export function novoId(prefixo = 'id'): string {
 
 export function createProject(titulo = 'Projeto sem título'): Projeto {
   const agora = new Date().toISOString();
-  return { formato: 'lumiere', versao: 1, titulo, criadoEm: agora, atualizadoEm: agora, planos: [], referencias: [], analises: [], looks: [], comparacoes: [] };
+  return { formato: 'lumiere', versao: 1, titulo, criadoEm: agora, atualizadoEm: agora, planos: [], referencias: [], analises: [], looks: [], comparacoes: [], filmes: [] };
 }
 
 export function validateProject(obj: unknown): { ok: boolean; erros: string[] } {
@@ -116,9 +136,12 @@ export function validateProject(obj: unknown): { ok: boolean; erros: string[] } 
     });
   }
   const planos = new Set((p.planos ?? []).map((x) => x.id));
-  for (const s of SECOES.filter((x) => x !== 'planos'))
-    for (const item of ((p as Record<string, unknown>)[s] as { plano?: string; id: string }[] | undefined) ?? [])
+  const filmes = new Set((p.filmes ?? []).map((x) => x.id));
+  for (const s of SECOES.filter((x) => x !== 'planos' && x !== 'filmes'))
+    for (const item of ((p as Record<string, unknown>)[s] as { plano?: string; filme?: string; id: string }[] | undefined) ?? []) {
       if (item.plano && !planos.has(item.plano)) erros.push(`${s} "${item.id}" aponta para um plano que não existe ("${item.plano}").`);
+      if (item.filme && !filmes.has(item.filme)) erros.push(`${s} "${item.id}" aponta para um filme que não existe ("${item.filme}").`);
+    }
   return { ok: erros.length === 0, erros };
 }
 

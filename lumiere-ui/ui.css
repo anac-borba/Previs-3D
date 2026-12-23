@@ -37,3 +37,4 @@ input[type=range]{width:100%;accent-color:var(--acento)}
 .lm-menu>div button{width:100%;justify-content:flex-start;background:transparent;border:0;padding:8px 10px}
 .lm-menu>div button:hover{background:var(--painel2)}
 .lm-menu hr{border:0;border-top:1px solid var(--linha);margin:4px 0}
+.lm-fluxo a.lm-caderno{margin-left:6px;border-left:1px solid var(--linha);border-radius:0 99px 99px 0;padding-left:12px}

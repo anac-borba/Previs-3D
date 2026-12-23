@@ -1,7 +1,7 @@
 import { addToProject, removeFromProject, novoId, type Plano, type Projeto } from 'cor-cinema';
 import { iniciar, t, idiomaAtual, avisar, baixar, obterProjeto, atualizarProjeto, aoMudarProjeto } from '../lumiere-ui/ui';
 import * as O from './optica';
-import { posicaoDoSol, faseDaLuz, direcaoNaCena } from './sol';
+import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEuropeu, hhmm } from './sol';
 import { gerarPdf, dataUrlParaBytes } from './pdf';
 import { TEXTOS } from './textos';
 
@@ -21,7 +21,28 @@ const rad = (g: number) => (g * Math.PI) / 180;
 const CHAVE = 'previs3d.v2';
 const LUGARES: Record<string, [number, number, number]> = {
   goiania: [-16.6869, -49.2648, -3], saopaulo: [-23.5505, -46.6333, -3], rio: [-22.9068, -43.1729, -3], lisboa: [38.7223, -9.1393, 0], losangeles: [34.0522, -118.2437, -8], toquio: [35.6762, 139.6503, 9],
+  estocolmo: [59.3293, 18.0686, 1], faro: [57.9167, 19.1667, 1], uppsala: [59.8586, 17.6389, 1], reykjavik: [64.1466, -21.9426, 0],
 };
+const EUROPEUS = new Set(['lisboa', 'estocolmo', 'faro', 'uppsala']);
+
+function fusoDoLugar() {
+  const s = estado.sol, base = LUGARES[s.lugar];
+  if (!base) return;
+  const [a, m, d] = s.data.split('-').map(Number);
+  s.fuso = base[2] + (EUROPEUS.has(s.lugar) && emHorarioDeVeraoEuropeu(a, m, d) ? 1 : 0);
+  $<HTMLInputElement>('fuso').value = String(s.fuso);
+}
+
+function mostrarDia() {
+  const s = estado.sol, [a, m, d] = s.data.split('-').map(Number);
+  if (!s.ativo || !a) { $('diaSol').textContent = ''; return; }
+  const r = resumoDoDia(a, m, d, s.lat, s.lon, s.fuso);
+  const partes = [];
+  if (r.nascer !== null) partes.push(t('nascer', { h: hhmm(r.nascer) }));
+  if (r.por !== null) partes.push(t('por', { h: hhmm(r.por) }));
+  partes.push(t('meioDia', { h: hhmm(r.meioDia), e: fmt(r.elevacaoMaxima, 0) }));
+  $('diaSol').innerHTML = `${partes.join(' · ')}${r.noite !== 'normal' ? `<br><b>${t('noite-' + r.noite)}</b>` : ''}`;
+}
 
 let proximoId = 1;
 const hoje = new Date();
@@ -35,7 +56,7 @@ let selecionado: number | null = null;
 let leitura: { fov: ReturnType<typeof O.campoDeVisao>; ff: number; sujeito: { nome: string; distancia: number; plano: string | null } | null; sol: { elevacao: number; azimute: number; fase: string } | null } | null = null;
 let tocando = 0;
 
-iniciar({ ferramenta: 'previs', titulo: { pt: 'Previs 3D', en: '3D Previs' }, textos: TEXTOS, offline: './sw.js', aoTrocarIdioma: () => { preencherSelects(); desenharLista(); desenharProps(); desenharHud(); desenharStoryboard(obterProjeto()); } });
+iniciar({ ferramenta: 'previs', titulo: { pt: 'Previs 3D', en: '3D Previs' }, textos: TEXTOS, offline: './sw.js', aoTrocarIdioma: () => { preencherSelects(); desenharLista(); desenharProps(); desenharHud(); desenharStoryboard(obterProjeto()); mostrarDia(); } });
 
 const sensorDe = (id: string): O.Sensor => O.CAMERAS.find((c) => c.id === id)?.sensor ?? O.SENSORES[id] ?? O.SENSORES['Super 35'];
 const nomeDoSensor = (id: string) => O.CAMERAS.find((c) => c.id === id)?.nome ?? id;
@@ -302,7 +323,7 @@ function preencherSelects() {
   $<HTMLSelectElement>('lente').innerHTML = O.LENTES.map((l) => `<option value="${l.id}">${l.id === 'livre' ? t('zoomLivre') : l.nome}</option>`).join('');
   $<HTMLSelectElement>('proporcao').innerHTML = Object.keys(O.PROPORCOES).map((n) => `<option>${n}</option>`).join('');
   $<HTMLSelectElement>('lugar').innerHTML = Object.keys(LUGARES).map((k) => `<option value="${k}">${t('lugar-' + k)}</option>`).join('') + `<option value="outro">${t('lugar-outro')}</option>`;
-  sincronizarControles();
+  sincronizarControles(); mostrarDia();
 }
 
 function sincronizarControles() {
@@ -376,19 +397,30 @@ $('tocar').addEventListener('click', () => {
   passo();
 });
 
-$('solAtivo').addEventListener('change', (e) => { estado.sol.ativo = (e.target as HTMLInputElement).checked; sincronizarControles(); atualizarCamera(); salvarLocal(); });
+$('solAtivo').addEventListener('change', (e) => { estado.sol.ativo = (e.target as HTMLInputElement).checked; sincronizarControles(); atualizarCamera(); mostrarDia(); salvarLocal(); });
 $('lugar').addEventListener('change', (e) => {
   const v = (e.target as HTMLSelectElement).value;
   estado.sol.lugar = v;
-  if (LUGARES[v]) [estado.sol.lat, estado.sol.lon, estado.sol.fuso] = LUGARES[v];
-  sincronizarControles(); atualizarCamera(); salvarLocal();
+  if (LUGARES[v]) { [estado.sol.lat, estado.sol.lon, estado.sol.fuso] = LUGARES[v]; fusoDoLugar(); }
+  sincronizarControles(); atualizarCamera(); mostrarDia(); salvarLocal();
 });
 (['lat', 'lon', 'fuso', 'data', 'hora', 'norte'] as const).forEach((id) => $(id).addEventListener('input', (e) => {
   const v = (e.target as HTMLInputElement).value;
   (estado.sol as any)[id] = id === 'data' || id === 'hora' ? v : +v;
   if (id === 'norte') $('oNorte').textContent = v + '°';
-  atualizarCamera(); salvarLocal();
+  if (id === 'data') fusoDoLugar();
+  atualizarCamera(); mostrarDia(); salvarLocal();
 }));
+function irParaHora(qual: 'meio' | 'dourada') {
+  const s = estado.sol, [a, m, d] = s.data.split('-').map(Number);
+  const r = resumoDoDia(a, m, d, s.lat, s.lon, s.fuso);
+  const minutos = qual === 'meio' ? r.meioDia : r.por !== null ? r.por - 40 : r.meioDia + 720;
+  s.hora = hhmm(minutos).padStart(5, '0');
+  $<HTMLInputElement>('hora').value = s.hora;
+  atualizarCamera(); salvarLocal();
+}
+$('irMeioDia').addEventListener('click', () => irParaHora('meio'));
+$('irDourada').addEventListener('click', () => irParaHora('dourada'));
 
 const CORES_TIPO: Record<string, string> = { luz: '#ffcf5a', objeto: '#8a7a68' };
 const escapar = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

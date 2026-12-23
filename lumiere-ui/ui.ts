@@ -2,7 +2,7 @@ import { createProject, loadFromBrowser, saveToBrowser, parseProject, serializeP
 
 export type Idioma = 'pt' | 'en';
 export type Dicionario = Record<string, { pt: string; en: string }>;
-export type FerramentaId = 'previs' | 'continuidade' | 'analisador' | 'lut';
+export type FerramentaId = 'previs' | 'continuidade' | 'analisador' | 'lut' | 'caderno';
 
 const FERRAMENTAS: { id: FerramentaId; caminho: string; pt: string; en: string; cor: string }[] = [
   { id: 'previs', caminho: '/Previs-3D/', pt: 'Previs 3D', en: '3D Previs', cor: 'var(--c1)' },
@@ -12,6 +12,7 @@ const FERRAMENTAS: { id: FerramentaId; caminho: string; pt: string; en: string; 
 ];
 
 const COMUM: Dicionario = {
+  caderno: { pt: 'Caderno', en: 'Notebook' },
   projeto: { pt: 'Projeto', en: 'Project' },
   novo: { pt: 'Novo projeto', en: 'New project' },
   abrir: { pt: 'Abrir arquivo .lumiere', en: 'Open .lumiere file' },
@@ -93,7 +94,7 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
   topo.className = 'lm-topo';
   topo.innerHTML = `
     <a class="lm-marca" href="/projeto-lumiere/">Projeto <span>Lumière</span></a>
-    <nav class="lm-fluxo" aria-label="Lumière">${FERRAMENTAS.map((f, i) => `<a href="${f.caminho}" style="--cor:${f.cor}" ${f.id === atual ? 'aria-current="page"' : ''}><i>${i + 1}</i><span data-t="ferr-${f.id}"></span></a>`).join('')}</nav>
+    <nav class="lm-fluxo" aria-label="Lumière">${FERRAMENTAS.map((f, i) => `<a href="${f.caminho}" style="--cor:${f.cor}" ${f.id === atual ? 'aria-current="page"' : ''}><i>${i + 1}</i><span data-t="ferr-${f.id}"></span></a>`).join('')}<a class="lm-caderno" href="/Analisador-de-Fotografia/caderno.html" ${atual === 'caderno' ? 'aria-current="page"' : ''}><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 2.5h8.5a1.5 1.5 0 0 1 1.5 1.5v9.5H4.5A1.5 1.5 0 0 1 3 12z M3 12a1.5 1.5 0 0 1 1.5-1.5H13" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span data-t="caderno"></span></a></nav>
     <div class="lm-projeto">
       <input id="lm-titulo" aria-label="Projeto" maxlength="80">
       <span class="lm-contagem" id="lm-contagem"></span>
@@ -116,7 +117,7 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
   const menu = topo.querySelector<HTMLElement>('#lm-menu')!;
   const mostrar = (p: Projeto) => {
     campo.value = p.titulo;
-    const n = p.planos.length + p.referencias.length + p.analises.length + p.looks.length + p.comparacoes.length;
+    const n = p.planos.length + p.referencias.length + p.analises.length + p.looks.length + p.comparacoes.length + (p.filmes?.length ?? 0);
     contagem.textContent = n === 1 ? t('item') : n ? t('itens', { n }) : '';
   };
   aoMudarProjeto(mostrar);

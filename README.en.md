@@ -11,6 +11,12 @@ A film previsualization tool that runs in the browser. You build the scene, plac
 
 Part of **[The Lumière project](https://anac-borba.github.io/en/projeto-lumiere/)**: the four tools share a `.lumiere` project file and the [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote) color library. Portuguese and English interface, light and dark mode, works offline. Written in TypeScript.
 
+## New in 2.2
+
+- Summer light at high latitudes: Stockholm, Uppsala, Fårö and Reykjavík, with European summer time set from the date.
+- Day summary: sunrise, sunset and solar noon, and a note when the night never gets fully dark, when there is a white night, midnight sun or polar night.
+- Shortcuts to solar noon and late afternoon.
+
 ## New in 2.0
 
 - **Real cameras and lenses.** A catalog with ARRI Alexa 35, Mini LF, Sony Venice 2, RED V-Raptor, Blackmagic and more, plus lens sets such as ARRI Signature, Cooke S4/i and Zeiss Supreme. The focal length snaps to the lenses that exist in the set, and 2x anamorphics double the horizontal field.

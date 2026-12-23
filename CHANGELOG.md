@@ -2,6 +2,11 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
+## 2.2.0 — 2026-12-23
+
+- Lugares nórdicos, horário de verão europeu e resumo do dia com o tipo de noite.
+- Atalhos para o meio-dia solar e o fim de tarde.
+
 ## 2.0.0 — 2026-12-23
 
 - Catálogo de câmeras de cinema (ARRI, Sony, RED, Blackmagic, Panasonic) e jogos de lentes reais, inclusive anamórficas 2x; a focal pula para as distâncias que existem no jogo escolhido.
