@@ -41,3 +41,9 @@ input[type=color].largura-total{width:100%;height:28px;background:none;border:0;
 .cartao small{font-family:var(--mono);color:var(--fraco);font-size:10.5px}
 .cartao .x{float:right;color:var(--fraco);background:none;border:0;padding:0 2px}
 @media (max-width:900px){main.app{grid-template-columns:1fr;height:auto}aside{border-right:0;border-bottom:1px solid var(--linha)}.vistas{grid-template-columns:1fr;grid-template-rows:320px 320px}}
+
+#ordem{font-size:12px;color:var(--suave);padding:8px 2px 10px}
+#ordem p{margin:0 0 6px}
+#ordem ol{margin:0;padding-left:18px;display:flex;flex-wrap:wrap;gap:4px 22px}
+#ordem b{color:var(--texto)}
+.barra-story{gap:8px}

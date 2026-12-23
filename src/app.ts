@@ -1,6 +1,8 @@
 import { addToProject, removeFromProject, novoId, type Plano, type Projeto } from 'cor-cinema';
 import { iniciar, t, idiomaAtual, avisar, baixar, obterProjeto, atualizarProjeto, aoMudarProjeto } from '../lumiere-ui/ui';
 import * as O from './optica';
+import { ESQUEMAS, posicionar, razaoDeContraste, diagramaSvg, type Funcao } from './luz';
+import { shootingOrder } from 'cor-cinema';
 import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEuropeu, hhmm } from './sol';
 import { gerarPdf, dataUrlParaBytes } from './pdf';
 import { TEXTOS } from './textos';
@@ -9,7 +11,7 @@ import * as THREE_ from 'three';
 const THREE: any = THREE_;
 
 type Tipo = 'ator' | 'objeto' | 'luz';
-interface Item { id: number; tipo: Tipo; nome: string; x: number; z: number; rot: number; altura: number; cor?: string; largura?: number; profundidade?: number; kelvin?: number; intensidade?: number; abertura?: number }
+interface Item { id: number; tipo: Tipo; nome: string; x: number; z: number; rot: number; altura: number; cor?: string; largura?: number; profundidade?: number; kelvin?: number; intensidade?: number; abertura?: number; funcao?: Funcao; mira?: [number, number, number]; difusa?: boolean }
 interface CameraEstado { x: number; z: number; altura: number; pan: number; tilt: number; roll: number; focal: number; sensor: string; lente: string; proporcao: string }
 interface Pose { x: number; z: number; altura: number; pan: number; tilt: number; roll: number; focal: number }
 interface SolEstado { ativo: boolean; lugar: string; lat: number; lon: number; fuso: number; data: string; hora: string; norte: number }
@@ -182,13 +184,15 @@ function construir(item: Item) {
     const r = rotuloSprite(item.nome); r.position.y = item.altura + 0.3; g.add(r);
   } else {
     const cor = kelvinParaCor(item.kelvin!);
-    const luz = new THREE.SpotLight(cor, item.intensidade, 25, rad(item.abertura!), 0.45, 1.6);
+    const luz = new THREE.SpotLight(cor, item.intensidade, 25, rad(item.abertura!), item.difusa ? 0.95 : 0.45, 1.6);
     luz.position.y = item.altura;
     luz.castShadow = true;
     luz.shadow.mapSize.set(1024, 1024);
     luz.shadow.bias = -0.0005;
     const alvo = new THREE.Object3D();
-    alvo.position.set(0, 1.1, -3.4);
+    if (item.mira) alvo.position.set(item.mira[0] - item.x, item.mira[1], item.mira[2] - item.z);
+    else alvo.position.set(0, 1.1, -3.4);
+    if (item.difusa) luz.shadow.radius = 6;
     luz.target = alvo;
     g.add(luz, alvo);
     const lampada = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: cor }));
@@ -201,7 +205,7 @@ function construir(item: Item) {
     const r = rotuloSprite(item.nome); r.position.y = item.altura + 0.35; g.add(r);
   }
   g.position.set(item.x, 0, item.z);
-  g.rotation.y = rad(item.rot);
+  g.rotation.y = item.tipo === 'luz' && item.mira ? 0 : rad(item.rot);
   return g;
 }
 
@@ -278,6 +282,60 @@ function atualizarCamera() {
   desenharHud();
 }
 
+function atorEmFoco(): Item | undefined {
+  const nome = leitura?.sujeito?.nome;
+  const atores = estado.itens.filter((i) => i.tipo === 'ator');
+  return atores.find((a) => a.nome === nome) ?? atores[0];
+}
+
+function luzesNoSet() {
+  return estado.itens.filter((i) => i.tipo === 'luz').map((l) => ({ funcao: l.funcao, x: l.x, z: l.z, altura: l.altura, intensidade: l.intensidade!, kelvin: l.kelvin!, difusa: l.difusa }));
+}
+
+function razaoAtual() {
+  const a = atorEmFoco();
+  if (!a) return null;
+  return razaoDeContraste(luzesNoSet(), { x: a.x, y: a.altura - 0.12, z: a.z }, { x: estado.camera.x, z: estado.camera.z });
+}
+
+function contrasteAtual() {
+  const r = razaoAtual();
+  if (!r) return '';
+  if (!isFinite(r.razao)) return t('semPreenchimento');
+  return `${fmt(r.razao, 1)}:1 (${fmt(r.stops, 1)} stops)`;
+}
+
+function montarEsquema(nome: string) {
+  const a = atorEmFoco();
+  if (!a) { avisar(t('precisaAtor')); return; }
+  estado.itens = estado.itens.filter((i) => !(i.tipo === 'luz' && i.funcao));
+  for (const d of ESQUEMAS[nome]) {
+    const pos = posicionar(d, a, { x: estado.camera.x, z: estado.camera.z });
+    estado.itens.push({ id: proximoId++, tipo: 'luz', nome: t('funcao-' + d.funcao), ...pos, rot: 0, altura: d.altura, kelvin: d.kelvin, intensidade: d.intensidade, abertura: d.abertura, funcao: d.funcao, difusa: d.difusa, mira: [a.x, a.altura - 0.12, a.z] });
+  }
+  selecionado = null;
+  reconstruirCena(); atualizarCamera(); salvarLocal();
+}
+
+function luzesDoPlano(): Plano['luzes'] {
+  const a = atorEmFoco(), luzes = estado.itens.filter((i) => i.tipo === 'luz');
+  if (!luzes.length) return undefined;
+  const base = a ? Math.atan2(estado.camera.x - a.x, estado.camera.z - a.z) : 0;
+  return luzes.map((l) => {
+    const dx = l.x - (a?.x ?? 0), dz = l.z - (a?.z ?? 0);
+    let ang = ((Math.atan2(dx, dz) - base) * 180) / Math.PI;
+    ang = ((ang + 540) % 360) - 180;
+    return { id: String(l.id), tipo: l.funcao ?? 'principal', angulo: Math.round(ang), altura: l.altura, distancia: +Math.hypot(dx, dz).toFixed(2), intensidade: l.intensidade!, kelvin: l.kelvin!, difusa: l.difusa };
+  });
+}
+
+function svgDaPlanta() {
+  const c = estado.camera;
+  return diagramaSvg(estado.itens.map((i) => ({ ...i, corLuz: i.tipo === 'luz' ? '#' + kelvinParaCor(i.kelvin!).getHexString() : undefined })), { x: c.x, z: c.z, pan: c.pan, hfov: leitura?.fov.horizontal ?? 40, rotulo: `${c.focal} mm` },
+    `${t('plantaDeLuz')} · ${obterProjeto().titulo}${contrasteAtual() ? ' · ' + contrasteAtual() : ''}`,
+    (i) => `${i.nome} · ${i.kelvin} K${i.funcao === 'preenchimento' || i.funcao === 'janela' || i.funcao === 'pratico' ? ' · ' + t('difusa') : ''}`);
+}
+
 function sujeito(fovV: number) {
   let melhor: { nome: string; prof: number } | null = null;
   estado.itens.filter((i) => i.tipo === 'ator').forEach((a) => {
@@ -305,6 +363,7 @@ function desenharHud() {
     `<span>HFOV ${fmt(l.fov.horizontal)}°</span>`,
     `<span>${t('altura')} ${fmt(c.altura, 2)} m · Tilt ${c.tilt}°</span>`,
     s ? `<span><b>${nomePlano(s.plano)}</b> · ${s.nome} ${t('a')} ${fmt(s.distancia)} m</span>` : `<span>${t('nenhumAtor')}</span>`,
+    contrasteAtual() ? `<span>${t('contraste')} ${contrasteAtual()}</span>` : '',
     l.sol ? `<span class="sol-hud">☀ ${fmt(l.sol.elevacao, 0)}° · ${t('fase-' + l.sol.fase)}</span>` : '',
   ].join('');
 }
@@ -546,6 +605,7 @@ $('salvarPlano').addEventListener('click', () => {
     lente: serie().id === 'livre' ? undefined : serie().nome, anamorfico: squeeze() > 1 ? squeeze() : undefined,
     focal: c.focal, proporcao: O.PROPORCOES[c.proporcao], posicao: [c.x, c.altura, c.z], rotacao: [c.pan, c.tilt, c.roll],
     tipo: l.sujeito?.plano ?? undefined, sujeito: l.sujeito?.nome, hfov: +l.fov.horizontal.toFixed(2),
+    luzes: luzesDoPlano(), escala: l.sujeito?.plano ?? undefined,
     movimento: inicio && fim ? { posicao: [fim.x, fim.altura, fim.z], rotacao: [fim.pan, fim.tilt, fim.roll], focal: fim.focal, duracao } : null,
     quadro: capturarQuadro(),
   };
@@ -557,6 +617,7 @@ function legenda(p: Plano) {
   const linhas = [`${p.focal} mm${p.lente ? ' · ' + p.lente : ''} · ${p.camera} · ${proporcaoTexto(p.proporcao)}`];
   if (p.posicao && p.rotacao) linhas.push(`${t('altura').toLowerCase()} ${fmt(p.posicao[1], 2)} m · tilt ${p.rotacao[1]}° · pan ${p.rotacao[0]}°`);
   if (p.movimento) linhas.push(`${t('movimento')}: ${fmt(p.movimento.duracao, 1)} s`);
+  if (p.luzes?.length) linhas.push(`${t('luz')}: ${[...new Set(p.luzes.map((x) => t('funcao-' + x.tipo).toLowerCase()))].join(', ')} · ${p.luzes[0].kelvin} K`);
   return linhas;
 }
 const proporcaoTexto = (v?: number) => Object.entries(O.PROPORCOES).find(([, x]) => Math.abs(x - (v ?? 0)) < 0.01)?.[0] ?? (v ? v.toFixed(2) + ':1' : '');
@@ -580,6 +641,9 @@ function desenharStoryboard(p: Projeto) {
     sb.appendChild(d);
   });
   ($('exportarPdf') as HTMLButtonElement).disabled = !planos.length;
+  ($('exportarCsv') as HTMLButtonElement).disabled = !planos.length;
+  ($('verOrdem') as HTMLButtonElement).disabled = planos.length < 2;
+  if (!$('ordem').hidden) mostrarOrdem();
 }
 
 $('exportarPdf').addEventListener('click', async () => {
@@ -592,6 +656,46 @@ $('exportarPdf').addEventListener('click', async () => {
   })));
   const pdf = gerarPdf(`Storyboard — ${p.titulo}`, `${t('titulo-ferramenta')} · Projeto Lumière · ${new Date().toLocaleDateString(idiomaAtual() === 'pt' ? 'pt-BR' : 'en-US')}`, quadros);
   baixar(new Blob([pdf as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }), 'storyboard.pdf');
+});
+
+function alvoDoPlano(pl: Plano): [number, number, number] {
+  const [x, y, z] = pl.posicao ?? [0, 1.6, 0], pan = rad(pl.rotacao?.[0] ?? 0);
+  return [x - Math.sin(pan) * 3, y, z - Math.cos(pan) * 3];
+}
+
+function setups() {
+  const planos = obterProjeto().planos.filter((x) => x.quadro);
+  const ordem = shootingOrder(planos.map((pl) => ({ id: pl.id, posicao: pl.posicao, alvo: alvoDoPlano(pl), luzes: (pl.luzes ?? []).map((l) => [l.tipo, l.kelvin, Math.round(l.angulo / 15)]) })));
+  return { planos, ordem };
+}
+
+function mostrarOrdem() {
+  const { planos, ordem } = setups();
+  const num = (id: string) => planos.findIndex((p) => p.id === id) + 1;
+  $('ordem').innerHTML = `<p>${t('ordemDica', { n: planos.length, s: ordem.length })}</p><ol>${ordem.map((s) => `<li><b>${t('posicao')} ${s.numero}</b> · ${t('planos')} ${s.planos.map(num).join(', ')}</li>`).join('')}</ol>`;
+}
+
+function csv() {
+  const { planos, ordem } = setups();
+  const setupDe = (id: string) => ordem.find((s) => s.planos.includes(id))!.numero;
+  const linhas = [[t('csvNum'), t('csvSetup'), t('csvEscala'), t('csvSujeito'), t('csvLente'), t('csvMov'), t('csvLuz'), t('csvNotas')]];
+  planos.forEach((pl, i) => linhas.push([String(i + 1), String(setupDe(pl.id)), nomePlano(pl.tipo ?? null), pl.sujeito ?? '', `${pl.focal} mm${pl.lente ? ' ' + pl.lente : ''}`, pl.movimento ? `${fmt(pl.movimento.duracao, 1)} s` : '', (pl.luzes ?? []).map((l) => `${t('funcao-' + l.tipo)} ${l.kelvin}K`).join('; '), pl.notas ?? '']));
+  return '\ufeff' + linhas.map((l) => l.map((c) => (/[;",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(';')).join('\r\n');
+}
+
+$('verOrdem').addEventListener('click', () => { $('ordem').hidden = !$('ordem').hidden; if (!$('ordem').hidden) mostrarOrdem(); });
+$('exportarCsv').addEventListener('click', () => baixar(new Blob([csv()], { type: 'text/csv' }), 'lista-de-planos.csv'));
+$('montarLuz').addEventListener('click', () => montarEsquema($<HTMLSelectElement>('esquema').value));
+$('baixarPlanta').addEventListener('click', () => baixar(new Blob([svgDaPlanta()], { type: 'image/svg+xml' }), 'planta-de-luz.svg'));
+$('baixarPlantaPng').addEventListener('click', () => {
+  const im = new Image(), url = URL.createObjectURL(new Blob([svgDaPlanta()], { type: 'image/svg+xml' }));
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = im.width * 2; c.height = im.height * 2;
+    const g = c.getContext('2d')!; g.scale(2, 2); g.drawImage(im, 0, 0);
+    URL.revokeObjectURL(url);
+    c.toBlob((b) => b && baixar(b, 'planta-de-luz.png'), 'image/png');
+  };
+  im.src = url;
 });
 
 function salvarLocal() {

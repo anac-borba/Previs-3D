@@ -20,6 +20,20 @@ export interface Plano {
   movimento?: { posicao: [number, number, number]; rotacao: [number, number, number]; focal?: number; duracao: number } | null;
   notas?: string;
   quadro?: string;
+  luzes?: Luz[];
+  escala?: string;
+  descricao?: string;
+}
+
+export interface Luz {
+  id: string;
+  tipo: 'principal' | 'preenchimento' | 'contraluz' | 'janela' | 'pratico';
+  angulo: number;
+  altura: number;
+  distancia: number;
+  intensidade: number;
+  kelvin: number;
+  difusa?: boolean;
 }
 
 export interface Referencia {
@@ -44,6 +58,7 @@ export interface Analise {
   luz?: string;
   cortes?: number[];
   faixaDeCor?: string[];
+  exposicao?: { media: number; contraste: number; zonas: number[] };
 }
 
 export interface Look {
@@ -82,6 +97,7 @@ export interface Filme {
   diretor?: string;
   ano?: number;
   fotografia?: string;
+  pais?: string;
   notas?: string;
   tags?: string[];
   capa?: string;
