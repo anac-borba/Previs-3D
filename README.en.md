@@ -8,6 +8,17 @@ A film previsualization tool that runs in the browser. You build the scene, plac
 
 ![Previs 3D screen](docs/tela.png)
 
+
+Part of **[The Lumière project](https://anac-borba.github.io/en/projeto-lumiere/)**: the four tools share a `.lumiere` project file and the [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote) color library. Portuguese and English interface, light and dark mode, works offline. Written in TypeScript.
+
+## New in 2.0
+
+- **Real cameras and lenses.** A catalog with ARRI Alexa 35, Mini LF, Sony Venice 2, RED V-Raptor, Blackmagic and more, plus lens sets such as ARRI Signature, Cooke S4/i and Zeiss Supreme. The focal length snaps to the lenses that exist in the set, and 2x anamorphics double the horizontal field.
+- **Sunlight.** Pick a place, date and time: the sun enters the scene at the right position, with golden and blue hour. The position was checked against pysolar (error below 0.5°).
+- **Camera moves.** Set a start and an end, preview the move and save it with the shot.
+- **PDF storyboard**, generated in the browser, with each shot's technical data.
+- **Lumière project.** Shots (with their frame) go into the project and become references in the other tools.
+
 ## What it does
 
 - **Camera with real optics.** The field of view comes from the focal length and the usable area of the sensor (Full Frame, ARRI Alexa 35, Super 35, Micro Four Thirds, Super 16), cropped to the chosen aspect ratio (2.39:1, 1.85:1, 16:9, 4:3), as in a real camera.
@@ -38,8 +49,9 @@ The scene uses Three.js with two views: the set, showing the camera's view pyram
 ## Run locally
 
 ```bash
-python3 -m http.server 8000   # opens at http://localhost:8000
-npm test                      # tests for the optics (Node 22)
+npm ci
+npm run build && python3 -m http.server 8000 -d site   # opens at http://localhost:8000
+npm test                                                # unit tests, type check and an end-to-end test in Chrome
 ```
 
 ## License

@@ -8,6 +8,17 @@ Ferramenta de pré-visualização para cinema que roda no navegador. Você monta
 
 ![Tela da Previs 3D](docs/tela.png)
 
+
+Faz parte do **[Projeto Lumière](https://anac-borba.github.io/projeto-lumiere/)**: as quatro ferramentas compartilham um arquivo de projeto `.lumiere` e a biblioteca de cor [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote). Interface em português e inglês, modo claro e escuro, funciona offline. Código em TypeScript.
+
+## Novo na versão 2.0
+
+- **Câmeras e lentes reais.** Catálogo com ARRI Alexa 35, Mini LF, Sony Venice 2, RED V-Raptor, Blackmagic e outras, e jogos de lentes como ARRI Signature, Cooke S4/i e Zeiss Supreme. A focal pula para as distâncias que existem no jogo, e as anamórficas 2x dobram o campo horizontal.
+- **Luz do sol.** Escolha lugar, data e hora: o sol entra na cena na posição certa, com hora dourada e hora azul. A posição foi conferida com o pysolar (erro abaixo de 0,5°).
+- **Movimento de câmera.** Marque início e fim, veja a prévia animada e salve o movimento junto com o plano.
+- **Storyboard em PDF**, gerado no próprio navegador, com os dados técnicos de cada plano.
+- **Projeto Lumière.** Os planos (com o quadro) vão para o projeto e viram referência nas outras ferramentas.
+
 ## O que faz
 
 - **Câmera com óptica real.** O campo de visão vem da distância focal e da área útil do sensor (Full Frame, ARRI Alexa 35, Super 35, Micro Quatro Terços, Super 16) recortada na proporção escolhida (2.39:1, 1.85:1, 16:9, 4:3), como acontece na câmera.
@@ -38,8 +49,9 @@ A cena usa Three.js, com duas vistas: o set, com a pirâmide de visão da câmer
 ## Rodar localmente
 
 ```bash
-python3 -m http.server 8000   # abre em http://localhost:8000
-npm test                      # testes da parte óptica (Node 22)
+npm ci
+npm run build && python3 -m http.server 8000 -d site   # abre em http://localhost:8000
+npm test                                                # testes, tipos e teste de ponta a ponta no Chrome
 ```
 
 ## Licença
