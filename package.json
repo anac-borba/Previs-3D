@@ -17,6 +17,7 @@
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.1",
     "tsx": "^4.23.16",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1"
   }
 }

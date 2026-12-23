@@ -50,7 +50,12 @@ test('troca câmera e lente, liga o sol, grava um movimento, salva planos e expo
     const csv = p.waitForEvent('download');
     await p.click('#exportarCsv');
     let lista = ''; for await (const c of await (await csv).createReadStream()) lista += c;
-    assert.match(lista, /Plano;Posição;Escala/); assert.match(lista, /Principal 3200K/);
+    assert.match(lista, /Plano;Posição;Escala/);
+    const otio = p.waitForEvent('download');
+    await p.click('#exportarOtio');
+    let linha = ''; for await (const c of await (await otio).createReadStream()) linha += c;
+    const clips = JSON.parse(linha).tracks.children[0].children;
+    assert.equal(clips.length, 2); assert.equal(clips[0].metadata.lumiere.setup, 1); assert.match(lista, /Principal 3200K/);
     const projeto = JSON.parse(await p.evaluate(() => localStorage.getItem('lumiere:projeto')));
     assert.equal(projeto.planos.length, 2);
     assert.equal(projeto.planos[0].anamorfico, 2);

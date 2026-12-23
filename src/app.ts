@@ -2,7 +2,7 @@ import { addToProject, removeFromProject, novoId, type Plano, type Projeto } fro
 import { iniciar, t, idiomaAtual, avisar, baixar, obterProjeto, atualizarProjeto, aoMudarProjeto } from '../lumiere-ui/ui';
 import * as O from './optica';
 import { ESQUEMAS, posicionar, razaoDeContraste, diagramaSvg, type Funcao } from './luz';
-import { shootingOrder } from 'cor-cinema';
+import { shootingOrder, toOtio } from 'cor-cinema';
 import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEuropeu, hhmm } from './sol';
 import { gerarPdf, dataUrlParaBytes } from './pdf';
 import { TEXTOS } from './textos';
@@ -642,6 +642,7 @@ function desenharStoryboard(p: Projeto) {
   });
   ($('exportarPdf') as HTMLButtonElement).disabled = !planos.length;
   ($('exportarCsv') as HTMLButtonElement).disabled = !planos.length;
+  ($('exportarOtio') as HTMLButtonElement).disabled = !planos.length;
   ($('verOrdem') as HTMLButtonElement).disabled = planos.length < 2;
   if (!$('ordem').hidden) mostrarOrdem();
 }
@@ -683,6 +684,17 @@ function csv() {
   return '\ufeff' + linhas.map((l) => l.map((c) => (/[;",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(';')).join('\r\n');
 }
 
+function otioDosPlanos() {
+  const { planos, ordem } = setups();
+  let t = 0;
+  const trechos = planos.map((pl, i) => {
+    const d = pl.movimento?.duracao ?? 3, ini = t; t += d;
+    return { inicio: ini, fim: t, nome: `${i + 1} · ${nomePlano(pl.tipo ?? null)}`, notas: pl.notas || undefined, metadados: { plano: pl.id, setup: ordem.find((s) => s.planos.includes(pl.id))?.numero, focal: pl.focal, lente: pl.lente, sujeito: pl.sujeito, luzes: (pl.luzes ?? []).map((l) => `${l.tipo} ${l.kelvin}K`) } };
+  });
+  return toOtio(trechos, { nome: obterProjeto().titulo, fps: 24 });
+}
+
+$('exportarOtio').addEventListener('click', () => baixar(new Blob([otioDosPlanos()], { type: 'application/json' }), 'storyboard.otio'));
 $('verOrdem').addEventListener('click', () => { $('ordem').hidden = !$('ordem').hidden; if (!$('ordem').hidden) mostrarOrdem(); });
 $('exportarCsv').addEventListener('click', () => baixar(new Blob([csv()], { type: 'text/csv' }), 'lista-de-planos.csv'));
 $('montarLuz').addEventListener('click', () => montarEsquema($<HTMLSelectElement>('esquema').value));
