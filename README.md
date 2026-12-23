@@ -18,6 +18,15 @@ Ferramenta de pré-visualização para cinema que roda no navegador. Você monta
 
 ## Como funciona
 
+```mermaid
+flowchart LR
+  esc["Lente, sensor,<br/>proporção e distância"] --> opt["optica.js<br/>campo de visão e altura do quadro"]
+  opt --> cena["Cena 3D<br/>Three.js"]
+  cena --> set["Vista do set<br/>pirâmide de visão"]
+  cena --> cam["Vista da câmera<br/>tarja e grade de terços"]
+  cam --> sb["Storyboard em PNG"]
+```
+
 A conta central está em [`optica.js`](optica.js):
 
 - campo de visão: `2 · atan(dimensão do sensor / (2 · focal))`;
