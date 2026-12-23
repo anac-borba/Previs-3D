@@ -2,6 +2,12 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
+## 2.4.0 — 2026-12-23
+
+- Visual novo em preto, branco e cinza, igual nas quatro ferramentas, no caderno e na página do projeto.
+- Barra do topo mais compacta no celular.
+- O campo do nome mostra "Dar nome ao projeto" enquanto o projeto não tem nome.
+
 ## 2.3.0 — 2026-12-23
 
 - Planta de luz, razão de contraste e diagrama.

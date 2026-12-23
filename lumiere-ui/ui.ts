@@ -17,6 +17,7 @@ const COMUM: Dicionario = {
   novo: { pt: 'Novo projeto', en: 'New project' },
   abrir: { pt: 'Abrir arquivo .lumiere', en: 'Open .lumiere file' },
   salvar: { pt: 'Salvar arquivo .lumiere', en: 'Save .lumiere file' },
+  nomear: { pt: 'Dar nome ao projeto', en: 'Name this project' },
   semTitulo: { pt: 'Projeto sem título', en: 'Untitled project' },
   itens: { pt: '{n} itens no projeto', en: '{n} items in the project' },
   item: { pt: '1 item no projeto', en: '1 item in the project' },
@@ -96,7 +97,7 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
     <a class="lm-marca" href="/projeto-lumiere/">Projeto <span>Lumière</span></a>
     <nav class="lm-fluxo" aria-label="Lumière">${FERRAMENTAS.map((f, i) => `<a href="${f.caminho}" style="--cor:${f.cor}" ${f.id === atual ? 'aria-current="page"' : ''}><i>${i + 1}</i><span data-t="ferr-${f.id}"></span></a>`).join('')}<a class="lm-caderno" href="/Analisador-de-Fotografia/caderno.html" ${atual === 'caderno' ? 'aria-current="page"' : ''}><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 2.5h8.5a1.5 1.5 0 0 1 1.5 1.5v9.5H4.5A1.5 1.5 0 0 1 3 12z M3 12a1.5 1.5 0 0 1 1.5-1.5H13" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span data-t="caderno"></span></a></nav>
     <div class="lm-projeto">
-      <input id="lm-titulo" aria-label="Projeto" maxlength="80">
+      <input id="lm-titulo" data-t-aria="nomear" data-t-placeholder="nomear" maxlength="80">
       <span class="lm-contagem" id="lm-contagem"></span>
       <div class="lm-menu" id="lm-menu">
         <button class="pequeno" id="lm-menu-botao" aria-haspopup="true" data-t="projeto"></button>
@@ -116,7 +117,7 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
   const contagem = topo.querySelector<HTMLElement>('#lm-contagem')!;
   const menu = topo.querySelector<HTMLElement>('#lm-menu')!;
   const mostrar = (p: Projeto) => {
-    campo.value = p.titulo;
+    campo.value = [COMUM.semTitulo.pt, COMUM.semTitulo.en].includes(p.titulo) ? '' : p.titulo;
     const n = p.planos.length + p.referencias.length + p.analises.length + p.looks.length + p.comparacoes.length + (p.filmes?.length ?? 0);
     contagem.textContent = n === 1 ? t('item') : n ? t('itens', { n }) : '';
   };

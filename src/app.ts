@@ -148,12 +148,12 @@ function rotuloSprite(texto: string) {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 64;
   const g = cv.getContext('2d')!;
-  g.font = '600 30px Inter, sans-serif';
+  g.font = '500 32px Jost, Inter, sans-serif';
   g.textAlign = 'center';
   g.fillStyle = 'rgba(10,11,13,.75)';
   const w = g.measureText(texto).width + 28;
   g.fillRect(128 - w / 2, 8, w, 48);
-  g.fillStyle = '#f1eff8';
+  g.fillStyle = '#eceef0';
   g.fillText(texto, 128, 43);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false }));
   s.scale.set(1.2, 0.3, 1);
