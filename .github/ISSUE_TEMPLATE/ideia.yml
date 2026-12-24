@@ -1,0 +1,11 @@
+name: Ideia
+description: Sugira um recurso ou uma melhoria
+labels: [enhancement]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: A ideia
+      description: O que você gostaria de fazer e por quê. Se existir um padrão da indústria para isso, cite.
+    validations:
+      required: true
