@@ -11,6 +11,16 @@ A film previsualization tool that runs in the browser. You build the scene, plac
 
 Part of **[The Lumière project](https://anac-borba.github.io/en/projeto-lumiere/)**: the four tools share a `.lumiere` project file and the [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote) color library. Portuguese and English interface, light and dark mode, works offline. Written in TypeScript.
 
+## Blender add-on
+
+The `blender/` folder holds an add-on that imports a `.lumiere` project into Blender (3.6 or newer). It creates one camera per shot with the same lens, sensor and animated move, places the actors, props and the lighting plan's lights with the right color temperature and aim, and adds timeline markers that switch camera at each shot.
+
+To install, download `lumiere-previs-blender.zip` from Previs itself, open Edit › Preferences › Add-ons › Install in Blender and pick the file. Then use File › Import › Lumière project.
+
+The add-on is tested inside real Blender in CI (`blender/testes/testar_no_blender.py`): the test checks camera position and direction, lens, sensor, light color and aim, markers and animation.
+
+![Add-on test render](blender/render-de-teste.png)
+
 ## New in 2.3
 
 - Lighting plan: three-point, Rembrandt, side window and practical lamp with backlight setups, placed around the actor in frame and aimed at their face.

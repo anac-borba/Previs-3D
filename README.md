@@ -11,6 +11,16 @@ Ferramenta de pré-visualização para cinema que roda no navegador. Você monta
 
 Faz parte do **[Projeto Lumière](https://anac-borba.github.io/projeto-lumiere/)**: as quatro ferramentas compartilham um arquivo de projeto `.lumiere` e a biblioteca de cor [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote). Interface em português e inglês, modo claro e escuro, funciona offline. Código em TypeScript.
 
+## Add-on do Blender
+
+A pasta `blender/` tem um add-on que importa um projeto `.lumiere` para o Blender (3.6 ou mais novo). Ele cria uma câmera para cada plano, com a mesma lente, o mesmo sensor e o movimento animado, coloca os atores, os objetos e as luzes da planta de luz com a temperatura de cor certa e mirando o mesmo ponto, e põe marcadores na linha do tempo que trocam de câmera a cada plano.
+
+Para instalar, baixe `lumiere-previs-blender.zip` na própria Previs, abra Editar › Preferências › Add-ons › Instalar no Blender e escolha o arquivo. Depois use Arquivo › Importar › Projeto Lumière.
+
+O add-on é testado dentro do Blender de verdade no CI (`blender/testes/testar_no_blender.py`): o teste confere posição e direção das câmeras, lente, sensor, cor e mira das luzes, marcadores e animação.
+
+![Render de teste do add-on](blender/render-de-teste.png)
+
 ## Novo na versão 2.3
 
 - Planta de luz: esquemas de três pontos, Rembrandt, janela lateral e abajur com contraluz, montados em volta do ator em foco e mirando o rosto dele.

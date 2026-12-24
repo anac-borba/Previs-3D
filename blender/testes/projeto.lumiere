@@ -1,0 +1,19 @@
+{
+  "formato": "lumiere", "versao": 1, "titulo": "Morangos", "criadoEm": "2026-12-23T00:00:00Z", "atualizadoEm": "2026-12-23T00:00:00Z",
+  "planos": [
+    { "id": "p1", "nome": "Plano 1", "focal": 50, "sensor": { "largura": 27.99, "altura": 19.22 }, "proporcao": 1.85, "posicao": [0, 1.6, 4], "rotacao": [0, -5, 0], "tipo": "medio", "sujeito": "Isak", "lente": "cooke-s4" },
+    { "id": "p2", "nome": "Plano 2", "focal": 85, "sensor": { "largura": 27.99, "altura": 19.22 }, "proporcao": 1.85, "posicao": [3, 1.5, 0], "rotacao": [90, 0, 0],
+      "movimento": { "posicao": [2, 1.5, 0], "rotacao": [90, 0, 0], "focal": 100, "duracao": 2 } }
+  ],
+  "referencias": [], "analises": [], "looks": [], "comparacoes": [], "filmes": [],
+  "extras": { "previs": {
+    "itens": [
+      { "id": 1, "tipo": "ator", "nome": "Isak", "x": 0, "z": 0, "rot": 0, "altura": 1.75, "cor": "#c9a27a" },
+      { "id": 2, "tipo": "ator", "nome": "Marianne", "x": 1.2, "z": -0.5, "rot": 30, "altura": 1.65, "cor": "#8fa3c4" },
+      { "id": 3, "tipo": "objeto", "nome": "Mesa", "x": 0, "z": -1.5, "rot": 0, "altura": 0.75, "largura": 1.6, "profundidade": 0.8, "cor": "#6b4a32" },
+      { "id": 4, "tipo": "luz", "nome": "Principal", "funcao": "principal", "x": 1.56, "z": 1.56, "rot": 0, "altura": 2.3, "kelvin": 3200, "intensidade": 3, "abertura": 40, "mira": [0, 1.63, 0] },
+      { "id": 5, "tipo": "luz", "nome": "Janela", "funcao": "janela", "x": -2, "z": 0, "rot": 0, "altura": 2, "kelvin": 5600, "intensidade": 4, "abertura": 70, "difusa": true, "mira": [0, 1.63, 0] },
+      { "id": 6, "tipo": "luz", "nome": "Contraluz", "x": 0, "z": -2.5, "rot": 180, "altura": 2.8, "kelvin": 4300, "intensidade": 2, "abertura": 35 }
+    ]
+  } }
+}

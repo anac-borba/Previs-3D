@@ -1,0 +1,61 @@
+import math, sys, os
+from pathlib import Path
+import bpy
+
+aqui = Path(__file__).resolve().parent
+sys.path.insert(0, str(aqui.parent))
+import lumiere_previs as addon
+
+addon.register()
+bpy.ops.wm.read_factory_settings(use_empty=True)
+r = bpy.ops.import_scene.lumiere(filepath=str(aqui / 'projeto.lumiere'))
+assert r == {'FINISHED'}, r
+
+cena = bpy.context.scene
+cams = sorted([o for o in cena.objects if o.type == 'CAMERA'], key=lambda o: o.name)
+luzes = {o.name: o for o in cena.objects if o.type == 'LIGHT'}
+falhas = []
+def conferir(cond, msg):
+    if not cond: falhas.append(msg)
+
+conferir(len(cams) == 2, f'câmeras: {len(cams)}')
+conferir(abs(cams[0].data.lens - 50) < 1e-6, 'lente do plano 1')
+conferir(abs(cams[0].data.sensor_width - 27.99) < 1e-6, 'sensor')
+conferir((cams[0].location - __import__('mathutils').Vector((0, -4, 1.6))).length < 1e-6, f'posição da câmera 1: {tuple(cams[0].location)}')
+frente = cams[0].matrix_world.to_3x3() @ __import__('mathutils').Vector((0, 0, -1))
+conferir(frente.y > 0.99, f'câmera 1 deve olhar para +Y do Blender (para a cena): {tuple(frente)}')
+frente2 = cams[1].matrix_world.to_3x3() @ __import__('mathutils').Vector((0, 0, -1))
+conferir(frente2.x < -0.99, f'câmera 2 com pan de 90° deve olhar para -X: {tuple(frente2)}')
+conferir(len(luzes) == 3, f'luzes: {list(luzes)}')
+p = luzes['Principal']
+alvo = __import__('mathutils').Vector((0, 0, 1.63))
+mira = (p.matrix_world.to_3x3() @ __import__('mathutils').Vector((0, 0, -1))).normalized()
+conferir(mira.dot((alvo - p.location).normalized()) > 0.999, 'luz principal mirando o rosto')
+conferir(p.data.color[2] < 0.75 and abs(p.data.color[0] - 1) < 1e-6, f'cor 3200 K: {tuple(p.data.color)}')
+conferir(abs(p.data.energy - 750) < 1e-6, 'potência')
+conferir(luzes['Janela'].data.spot_blend > 0.8, 'janela difusa')
+conferir(len(cena.timeline_markers) == 2 and cena.timeline_markers[1].frame == 73, f'marcadores: {[m.frame for m in cena.timeline_markers]}')
+conferir(cena.frame_end == 72 + 48, f'fim da cena: {cena.frame_end}')
+cena.frame_set(cena.frame_end)
+conferir(abs(cams[1].data.lens - 100) < 1e-6, f'lente animada até 100 mm: {cams[1].data.lens}')
+conferir(abs(cams[1].location.x - 2) < 1e-6, 'movimento da câmera 2')
+conferir(cena.render.resolution_y == round(1920 / 1.85), 'proporção')
+
+if os.environ.get('LUMIERE_RENDER'):
+    cena.frame_set(1)
+    cena.render.engine = 'CYCLES'
+    cena.cycles.samples = 24
+    cena.cycles.device = 'CPU'
+    cena.cycles.use_denoising = False
+    chao = bpy.data.meshes.new('Chão'); chao.from_pydata([(-8, -8, 0), (8, -8, 0), (8, 8, 0), (-8, 8, 0)], [], [(0, 1, 2, 3)])
+    o = bpy.data.objects.new('Chão', chao); cena.collection.objects.link(o)
+    o.data.materials.append(addon.material('Chão', (0.25, 0.24, 0.22)))
+    cena.render.resolution_percentage = 40
+    cena.render.filepath = os.environ['LUMIERE_RENDER']
+    bpy.ops.render.render(write_still=True)
+
+addon.unregister()
+if falhas:
+    print('FALHOU:\n' + '\n'.join(falhas))
+    sys.exit(1)
+print('add-on do Blender: tudo certo')

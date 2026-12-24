@@ -58,6 +58,7 @@ export const TEXTOS: Dicionario = {
   cenaTitulo: { pt: 'Cena', en: 'Scene' },
   addAtor: { pt: '+ Ator', en: '+ Actor' },
   addObjeto: { pt: '+ Objeto', en: '+ Prop' },
+  blender: { pt: 'Add-on do Blender: importa as câmeras, os atores e a luz desta cena (Arquivo › Importar › Projeto Lumière)', en: 'Blender add-on: imports this scene\'s cameras, actors and lights (File › Import › Lumière project)' },
   plantaDeLuz: { pt: 'Planta de luz', en: 'Lighting plan' },
   esquema: { pt: 'Esquema', en: 'Setup' },
   'esq-tresPontos': { pt: 'Três pontos', en: 'Three-point' },
