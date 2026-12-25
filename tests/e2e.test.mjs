@@ -75,3 +75,24 @@ test('troca câmera e lente, liga o sol, grava um movimento, salva planos e expo
     servidor.close();
   }
 });
+
+test('salvar um plano logo depois de mexer na câmera não perde o plano', { timeout: 60000 }, async () => {
+  const servidor = await servir('site');
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1360, height: 860 } });
+    await p.goto(`http://localhost:${servidor.address().port}/`);
+    await p.locator('html[data-pronto]').waitFor();
+    await p.waitForTimeout(1000);
+    await p.evaluate(() => {
+      const focal = document.querySelector('#focal');
+      focal.value = '50';
+      focal.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('#salvarPlano').click();
+    });
+    await p.waitForTimeout(1200);
+    const projeto = JSON.parse(await p.evaluate(() => localStorage.getItem('lumiere:projeto')));
+    assert.equal(projeto.planos.length, 1);
+    assert.equal(projeto.extras.previs.camera.focal, 50);
+  } finally { await b.close(); servidor.close(); }
+});
