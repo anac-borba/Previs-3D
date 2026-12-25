@@ -26,7 +26,7 @@ test('regressão visual: a cena de exemplo vista pela câmera, com e sem a luz d
   const servidor = await servir('site');
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1360, height: 860 }, colorScheme: 'dark' });
+    const p = await b.newPage({ bypassCSP: true, locale: 'pt-BR', viewport: { width: 1360, height: 860 }, colorScheme: 'dark' });
     await p.goto(`http://localhost:${servidor.address().port}/`);
     await p.waitForSelector('html[data-pronto]');
     const medir = async (seletor) => {

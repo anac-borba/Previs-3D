@@ -1,5 +1,5 @@
 import { addToProject, removeFromProject, novoId, type Plano, type Projeto } from 'cor-cinema';
-import { iniciar, t, idiomaAtual, avisar, baixar, obterProjeto, atualizarProjeto, aoMudarProjeto } from '../lumiere-ui/ui';
+import { esc, imagem, iniciar, t, idiomaAtual, avisar, baixar, obterProjeto, atualizarProjeto, aoMudarProjeto } from '../lumiere-ui/ui';
 import * as O from './optica';
 import { ESQUEMAS, posicionar, razaoDeContraste, diagramaSvg, type Funcao } from './luz';
 import { shootingOrder, toOtio } from 'cor-cinema';
@@ -358,11 +358,11 @@ function desenharHud() {
   if (!leitura) return;
   const c = estado.camera, l = leitura, s = l.sujeito;
   $('hud').innerHTML = [
-    `<span><b>${c.focal} mm</b> (${fmt(l.ff, 0)} mm FF)${squeeze() > 1 ? ` · ${t('anamorfica')} ${squeeze()}x` : ''}</span>`,
-    `<span>${nomeDoSensor(c.sensor)} · ${c.proporcao}</span>`,
+    `<span><b>${esc(c.focal)} mm</b> (${fmt(l.ff, 0)} mm FF)${squeeze() > 1 ? ` · ${t('anamorfica')} ${squeeze()}x` : ''}</span>`,
+    `<span>${esc(nomeDoSensor(c.sensor))} · ${esc(c.proporcao)}</span>`,
     `<span>HFOV ${fmt(l.fov.horizontal)}°</span>`,
-    `<span>${t('altura')} ${fmt(c.altura, 2)} m · Tilt ${c.tilt}°</span>`,
-    s ? `<span><b>${nomePlano(s.plano)}</b> · ${s.nome} ${t('a')} ${fmt(s.distancia)} m</span>` : `<span>${t('nenhumAtor')}</span>`,
+    `<span>${t('altura')} ${fmt(c.altura, 2)} m · Tilt ${esc(c.tilt)}°</span>`,
+    s ? `<span><b>${nomePlano(s.plano)}</b> · ${esc(s.nome)} ${t('a')} ${fmt(s.distancia)} m</span>` : `<span>${t('nenhumAtor')}</span>`,
     contrasteAtual() ? `<span>${t('contraste')} ${contrasteAtual()}</span>` : '',
     l.sol ? `<span class="sol-hud">☀ ${fmt(l.sol.elevacao, 0)}° · ${t('fase-' + l.sol.fase)}</span>` : '',
   ].join('');
@@ -482,14 +482,13 @@ $('irMeioDia').addEventListener('click', () => irParaHora('meio'));
 $('irDourada').addEventListener('click', () => irParaHora('dourada'));
 
 const CORES_TIPO: Record<string, string> = { luz: '#ffcf5a', objeto: '#8a7a68' };
-const escapar = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 function desenharLista() {
   const ul = $('lista');
   ul.innerHTML = '';
   estado.itens.forEach((it) => {
     const li = document.createElement('li');
     li.className = it.id === selecionado ? 'sel' : '';
-    li.innerHTML = `<i style="background:${it.tipo === 'ator' ? it.cor : CORES_TIPO[it.tipo]}"></i>${escapar(it.nome)}`;
+    li.innerHTML = `<i style="background:${esc(it.tipo === 'ator' ? it.cor : CORES_TIPO[it.tipo])}"></i>${esc(it.nome)}`;
     li.onclick = () => { selecionado = it.id; desenharLista(); desenharProps(); };
     ul.appendChild(li);
   });
@@ -504,11 +503,11 @@ function desenharProps() {
   const box = $('props');
   const it = estado.itens.find((i) => i.id === selecionado);
   if (!it) { box.innerHTML = ''; return; }
-  let h = `<div class="campo"><label>${t('nome')}</label><input type="text" id="pNome" value="${escapar(it.nome)}" class="largura-total"></div>`;
+  let h = `<div class="campo"><label>${t('nome')}</label><input type="text" id="pNome" value="${esc(it.nome)}" class="largura-total"></div>`;
   CAMPOS[it.tipo].forEach(([k, rot, min, max, passo, un]) => {
-    h += `<div class="campo"><label>${t(rot)}</label><input type="range" data-k="${String(k)}" min="${min}" max="${max}" step="${passo}" value="${it[k]}"><output>${it[k]}${un ? ' ' + un : ''}</output></div>`;
+    h += `<div class="campo"><label>${t(rot)}</label><input type="range" data-k="${String(k)}" min="${min}" max="${max}" step="${passo}" value="${esc(it[k])}"><output>${esc(it[k])}${un ? ' ' + un : ''}</output></div>`;
   });
-  if (it.tipo !== 'luz') h += `<div class="campo"><label>${t('cor')}</label><input type="color" id="pCor" value="${it.cor}" class="largura-total"></div>`;
+  if (it.tipo !== 'luz') h += `<div class="campo"><label>${t('cor')}</label><input type="color" id="pCor" value="${esc(it.cor)}" class="largura-total"></div>`;
   box.innerHTML = h;
   box.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((inp) => inp.addEventListener('input', () => {
     const un = CAMPOS[it.tipo].find(([k]) => k === inp.dataset.k)![5];
@@ -630,7 +629,7 @@ function desenharStoryboard(p: Projeto) {
     const d = document.createElement('div');
     d.className = 'cartao';
     d.title = t('voltarEnquadramento');
-    d.innerHTML = `<img src="${pl.quadro}" alt=""><div><button class="x" title="${t('remover')}">×</button><b>${i + 1}. ${escapar(nomePlano(pl.tipo ?? null))}${pl.sujeito ? ' · ' + escapar(pl.sujeito) : ''}</b><small>${legenda(pl).map(escapar).join('<br>')}</small></div>`;
+    d.innerHTML = `<img src="${imagem(pl.quadro)}" alt=""><div><button class="x" title="${t('remover')}">×</button><b>${i + 1}. ${esc(nomePlano(pl.tipo ?? null))}${pl.sujeito ? ' · ' + esc(pl.sujeito) : ''}</b><small>${legenda(pl).map(esc).join('<br>')}</small></div>`;
     d.onclick = (e) => {
       if ((e.target as HTMLElement).classList.contains('x')) { atualizarProjeto(removeFromProject(obterProjeto(), 'planos', pl.id)); return; }
       if (pl.posicao && pl.rotacao) {
@@ -713,17 +712,17 @@ $('baixarPlantaPng').addEventListener('click', () => {
 function salvarLocal() {
   const cenaSalva = { camera: estado.camera, itens: estado.itens, movimento: estado.movimento, sol: estado.sol };
   try { localStorage.setItem(CHAVE, JSON.stringify(cenaSalva)); } catch { return; }
-  const p = obterProjeto();
   clearTimeout((salvarLocal as any)._t);
-  (salvarLocal as any)._t = setTimeout(() => atualizarProjeto({ ...p, extras: { ...(p.extras ?? {}), previs: cenaSalva } }), 600);
+  (salvarLocal as any)._t = setTimeout(() => { const p = obterProjeto(); atualizarProjeto({ ...p, extras: { ...(p.extras ?? {}), previs: cenaSalva } }); }, 600);
 }
 
 function carregar(dados: any) {
   if (!dados || !Array.isArray(dados.itens)) return false;
+  const itens = dados.itens.filter((i: any) => i && Number.isFinite(i.id) && Number.isFinite(i.x) && Number.isFinite(i.z) && ['ator', 'luz', 'objeto'].includes(i.tipo));
   Object.assign(estado.camera, dados.camera || {});
   if (!O.CAMERAS.some((c) => c.id === estado.camera.sensor) && !O.SENSORES[estado.camera.sensor]) estado.camera.sensor = 'alexa35';
   estado.camera.lente ??= 'livre';
-  estado.itens = dados.itens;
+  estado.itens = itens;
   if (dados.movimento) estado.movimento = dados.movimento;
   if (dados.sol) Object.assign(estado.sol, dados.sol);
   proximoId = Math.max(0, ...estado.itens.map((i) => i.id)) + 1;

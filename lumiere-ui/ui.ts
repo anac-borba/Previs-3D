@@ -23,6 +23,8 @@ const COMUM: Dicionario = {
   item: { pt: '1 item no projeto', en: '1 item in the project' },
   aberto: { pt: 'Projeto aberto: {t}', en: 'Project opened: {t}' },
   salvo: { pt: 'Projeto salvo.', en: 'Project saved.' },
+  semEspaco: { pt: 'O projeto não coube no navegador. Use Projeto > Salvar para baixar o arquivo e não perder nada.', en: 'The project did not fit in the browser. Use Project > Save to download the file so nothing is lost.' },
+  ilegivel: { pt: 'O projeto salvo aqui não pôde ser aberto. Guardei uma cópia dele.', en: 'The project saved here could not be opened. I kept a copy of it.' },
   modo: { pt: 'Alternar modo claro e escuro', en: 'Toggle light and dark mode' },
   idioma: { pt: 'Switch to English', en: 'Mudar para português' },
   confirmarNovo: { pt: 'Começar um projeto novo? O atual continua salvo só se você tiver baixado o arquivo.', en: 'Start a new project? The current one is kept only if you downloaded its file.' },
@@ -45,6 +47,12 @@ export function t(chave: string, vars: Record<string, string | number> = {}): st
   const texto = e ? e[idioma] : chave;
   return texto.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 }
+
+/** Todo texto do projeto passa por aqui antes de virar HTML: um arquivo .lumiere pode ter vindo de outra pessoa. */
+export const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Endereço de imagem do projeto pronto para um atributo ou `url('…')`. Só vale o que está no arquivo ou no próprio site. */
+export const imagem = (v: unknown): string => (typeof v === 'string' && /^(data:image\/[\w.+-]+;base64,[\w+/=]*|(?!\/\/)[\w./-]+)$/.test(v) ? v : '');
 
 export function idiomaAtual(): Idioma {
   return idioma;
@@ -80,7 +88,7 @@ export function obterProjeto(): Projeto {
 
 export function atualizarProjeto(p: Projeto) {
   projeto = p;
-  saveToBrowser(p);
+  if (!saveToBrowser(p)) avisar(t('semEspaco'), 8000);
   ouvintes.forEach((f) => f(p));
 }
 
@@ -182,12 +190,14 @@ export function iniciar(opcoes: { ferramenta: FerramentaId; titulo: { pt: string
   const salvo = guardado('lumiere:idioma');
   idioma = salvo === 'en' || salvo === 'pt' ? salvo : navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
   dic = { ...COMUM, ...opcoes.textos };
-  projeto = loadFromBrowser() ?? createProject(t('semTitulo'));
+  const lido = loadFromBrowser(), ilegivel = !lido && !!guardado('lumiere:projeto');
+  projeto = lido ?? createProject(t('semTitulo'));
   montarTopo(opcoes.ferramenta, opcoes.titulo);
   montarBotoes(() => { opcoes.aoTrocarIdioma?.(); ouvintes.forEach((f) => f(projeto)); document.title = `${t('titulo-ferramenta')} · Projeto Lumière`; });
   traduzirPagina();
   document.title = `${t('titulo-ferramenta')} · Projeto Lumière`;
   window.addEventListener('storage', (e) => { if (e.key === 'lumiere:projeto') { const p = loadFromBrowser(); if (p) { projeto = p; ouvintes.forEach((f) => f(p)); } } });
+  if (ilegivel) avisar(t('ilegivel'), 8000);
   if (opcoes.offline && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(opcoes.offline).catch(() => undefined);
 }
 

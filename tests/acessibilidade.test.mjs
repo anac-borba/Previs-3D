@@ -36,7 +36,7 @@ for (const { nome, endereco, passos } of PAGINAS) {
     try {
       for (const viewport of [{ width: 390, height: 844 }, { width: 1360, height: 860 }]) {
         for (const colorScheme of ['light', 'dark']) {
-          const p = await b.newPage({ locale: 'pt-BR', viewport, colorScheme });
+          const p = await b.newPage({ bypassCSP: true, locale: 'pt-BR', viewport, colorScheme });
           await p.goto(`http://localhost:${servidor.address().port}/${endereco}`);
           await p.waitForSelector('html[data-pronto]');
           await p.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });

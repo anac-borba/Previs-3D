@@ -28,6 +28,7 @@ export function cdlToFunction(cdl: Cdl): ColorFn {
 const num = (v: number) => (Math.round(v * 1e6) / 1e6).toString();
 const trio = (t: Rgb) => t.map(num).join(' ');
 const escapar = (s: string) => s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
+const desescapar = (s: string) => s.replace(/&(lt|gt|quot|apos|amp);/g, (_, n: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[n]!);
 
 function correcao(cdl: Cdl, id: string, descricao?: string) {
   return [
@@ -60,7 +61,12 @@ export function toCdlXml(itens: { id: string; cdl: Cdl; descricao?: string }[]):
 
 export function parseCdl(xml: string): { id: string; cdl: Cdl }[] {
   const lista: { id: string; cdl: Cdl }[] = [];
-  const blocos = xml.match(/<ColorCorrection\b[\s\S]*?<\/ColorCorrection>/g) ?? [];
+  const blocos: string[] = [], fecha = '</ColorCorrection>';
+  for (const { index } of xml.matchAll(/<ColorCorrection[\s>]/g)) {
+    const fim = xml.indexOf(fecha, index);
+    if (fim < 0) break;
+    blocos.push(xml.slice(index, fim + fecha.length));
+  }
   const pegar = (b: string, tag: string) => b.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1]?.trim();
   for (const b of blocos) {
     const t = (tag: string, padrao: Rgb): Rgb => {
@@ -69,7 +75,7 @@ export function parseCdl(xml: string): { id: string; cdl: Cdl }[] {
     };
     const sat = Number(pegar(b, 'Saturation'));
     lista.push({
-      id: b.match(/id="([^"]*)"/)?.[1] ?? `cc${lista.length + 1}`,
+      id: desescapar(b.match(/^<ColorCorrection[^>]*?\sid=(?:"([^"]*)"|'([^']*)')/)?.slice(1).find((x) => x !== undefined) ?? `cc${lista.length + 1}`),
       cdl: { slope: t('Slope', [1, 1, 1]), offset: t('Offset', [0, 0, 0]), power: t('Power', [1, 1, 1]), saturacao: Number.isFinite(sat) ? sat : 1 },
     });
   }

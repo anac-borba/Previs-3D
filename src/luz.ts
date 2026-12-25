@@ -75,12 +75,12 @@ export function diagramaSvg(itens: ItemDiagrama[], camera: { x: number; z: numbe
   }
   for (const i of itens.filter((x) => x.tipo === 'objeto')) {
     const w = (i.largura ?? 1) * e, d = (i.profundidade ?? 1) * e;
-    partes.push(`<rect x="${(+px(i.x) - w / 2).toFixed(1)}" y="${(+pz(i.z) - d / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${d.toFixed(1)}" fill="${i.cor}" opacity=".7" transform="rotate(${-i.rot} ${px(i.x)} ${pz(i.z)})"/>`);
+    partes.push(`<rect x="${(+px(i.x) - w / 2).toFixed(1)}" y="${(+pz(i.z) - d / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${d.toFixed(1)}" fill="${esc(i.cor ?? '')}" opacity=".7" transform="rotate(${-i.rot} ${px(i.x)} ${pz(i.z)})"/>`);
     partes.push(`<text x="${px(i.x)}" y="${pz(i.z)}" class="rot pequeno">${esc(i.nome)}</text>`);
   }
   for (const i of itens.filter((x) => x.tipo === 'ator')) {
     const a = (i.rot * Math.PI) / 180, nx = i.x - Math.sin(a) * 0.32, nz = i.z - Math.cos(a) * 0.32;
-    partes.push(`<circle cx="${px(i.x)}" cy="${pz(i.z)}" r="${(0.22 * e).toFixed(1)}" fill="${i.cor}" stroke="#222" stroke-width="1.5"/><line x1="${px(i.x)}" y1="${pz(i.z)}" x2="${px(nx)}" y2="${pz(nz)}" stroke="#222" stroke-width="2"/>`);
+    partes.push(`<circle cx="${px(i.x)}" cy="${pz(i.z)}" r="${(0.22 * e).toFixed(1)}" fill="${esc(i.cor ?? '')}" stroke="#222" stroke-width="1.5"/><line x1="${px(i.x)}" y1="${pz(i.z)}" x2="${px(nx)}" y2="${pz(nz)}" stroke="#222" stroke-width="2"/>`);
     partes.push(`<text x="${px(i.x)}" y="${(+pz(i.z) + 0.22 * e + 16).toFixed(1)}" class="rot">${esc(i.nome)}</text>`);
   }
   partes.push(`<g transform="translate(${px(camera.x)} ${pz(camera.z)}) rotate(${-camera.pan})"><rect x="-11" y="-8" width="22" height="16" rx="2" fill="#222"/><path d="M-6 -8 L6 -8 L9 -15 L-9 -15 Z" fill="#222"/></g>`);

@@ -122,6 +122,8 @@ export interface Projeto {
 export type Secao = 'planos' | 'referencias' | 'analises' | 'looks' | 'comparacoes' | 'filmes';
 const SECOES: Secao[] = ['planos', 'referencias', 'analises', 'looks', 'comparacoes', 'filmes'];
 export const CHAVE_NAVEGADOR = 'lumiere:projeto';
+/** Onde fica o texto de um projeto salvo que não pôde ser lido, para não ser apagado pelo próximo. */
+export const CHAVE_RECUPERAR = 'lumiere:projeto:recuperar';
 
 export function novoId(prefixo = 'id'): string {
   const aleatorio = globalThis.crypto?.randomUUID?.().slice(0, 8) ?? Math.random().toString(36).slice(2, 10);
@@ -146,15 +148,17 @@ export function validateProject(obj: unknown): { ok: boolean; erros: string[] } 
     if (!Array.isArray(lista)) { erros.push(`"${s}" precisa ser uma lista.`); continue; }
     const ids = new Set<string>();
     lista.forEach((item, i) => {
-      if (!item || typeof item.id !== 'string') erros.push(`${s}[${i}] não tem id.`);
+      if (typeof item?.id !== 'string') erros.push(`${s}[${i}] não tem id.`);
       else if (ids.has(item.id)) erros.push(`${s}: id repetido "${item.id}".`);
       else ids.add(item.id);
     });
   }
-  const planos = new Set((p.planos ?? []).map((x) => x.id));
-  const filmes = new Set((p.filmes ?? []).map((x) => x.id));
+  type Item = { id: string; plano?: string; filme?: string };
+  const itens = (s: Secao) => { const l = (p as Record<string, unknown>)[s]; return Array.isArray(l) ? (l as (Item | null)[]).filter((x): x is Item => typeof x?.id === 'string') : []; };
+  const planos = new Set(itens('planos').map((x) => x.id));
+  const filmes = new Set(itens('filmes').map((x) => x.id));
   for (const s of SECOES.filter((x) => x !== 'planos' && x !== 'filmes'))
-    for (const item of ((p as Record<string, unknown>)[s] as { plano?: string; filme?: string; id: string }[] | undefined) ?? []) {
+    for (const item of itens(s)) {
       if (item.plano && !planos.has(item.plano)) erros.push(`${s} "${item.id}" aponta para um plano que não existe ("${item.plano}").`);
       if (item.filme && !filmes.has(item.filme)) erros.push(`${s} "${item.id}" aponta para um filme que não existe ("${item.filme}").`);
     }
@@ -189,11 +193,16 @@ function armazenamento(): Storage | null {
 }
 
 export function loadFromBrowser(): Projeto | null {
-  const t = armazenamento()?.getItem(CHAVE_NAVEGADOR);
-  if (!t) return null;
-  try { return parseProject(t); } catch { return null; }
+  const guarda = armazenamento(), t = guarda?.getItem(CHAVE_NAVEGADOR);
+  if (!guarda || !t) return null;
+  try { return parseProject(t); } catch {
+    try { guarda.setItem(CHAVE_RECUPERAR, t); } catch { return null; }
+    return null;
+  }
 }
 
 export function saveToBrowser(p: Projeto): boolean {
-  try { armazenamento()?.setItem(CHAVE_NAVEGADOR, serializeProject(p)); return true; } catch { return false; }
+  const guarda = armazenamento();
+  if (!guarda) return false;
+  try { guarda.setItem(CHAVE_NAVEGADOR, serializeProject(p)); return true; } catch { return false; }
 }

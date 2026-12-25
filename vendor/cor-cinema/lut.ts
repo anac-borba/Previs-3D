@@ -3,6 +3,8 @@ import type { Rgb } from './espacos.js';
 export interface Lut {
   tamanho: number;
   dados: Float32Array;
+  /** Intervalo de entrada que a grade cobre, por canal. Sem ele, vale de 0 a 1. */
+  dominio?: { min: Rgb; max: Rgb };
 }
 
 export interface ImageLike {
@@ -128,33 +130,45 @@ export function generateLut(fn: ColorFn, tamanho = 33, intensidade = 1): Lut {
 export const identityLut = (N: number) => generateLut((r, g, b) => [r, g, b], N, 1);
 
 export function toCube(lut: Lut, titulo = 'LUT'): string {
-  const linhas = [`TITLE "${titulo.replace(/"/g, '')}"`, `LUT_3D_SIZE ${lut.tamanho}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
+  const { min, max } = lut.dominio ?? { min: [0, 0, 0], max: [1, 1, 1] };
+  const trio = (v: number[]) => v.map((x) => (Number.isInteger(x) ? x.toFixed(1) : String(x))).join(' ');
+  const linhas = [`TITLE "${titulo.replace(/["\r\n]+/g, ' ').trim()}"`, `LUT_3D_SIZE ${lut.tamanho}`, `DOMAIN_MIN ${trio(min)}`, `DOMAIN_MAX ${trio(max)}`, ''];
   for (let i = 0; i < lut.dados.length; i += 3)
     linhas.push(`${lut.dados[i].toFixed(6)} ${lut.dados[i + 1].toFixed(6)} ${lut.dados[i + 2].toFixed(6)}`);
   return linhas.join('\n') + '\n';
 }
 
+/** Lê uma LUT 3D `.cube`. `DOMAIN_MIN`, `DOMAIN_MAX` e `LUT_3D_INPUT_RANGE` descrevem a entrada, como no OpenColorIO, e vão para `dominio`. */
 export function parseCube(texto: string): Lut {
-  let N = 0, min = [0, 0, 0], max = [1, 1, 1];
+  let N = 0, min: Rgb = [0, 0, 0], max: Rgb = [1, 1, 1];
   const valores: number[] = [];
   for (const bruta of texto.split(/\r?\n/)) {
     const l = bruta.trim();
     if (!l || l[0] === '#') continue;
-    const partes = l.split(/\s+/);
-    if (partes[0] === 'LUT_3D_SIZE') N = parseInt(partes[1], 10);
-    else if (partes[0] === 'LUT_1D_SIZE') throw new Error('LUTs 1D não são suportadas.');
-    else if (partes[0] === 'DOMAIN_MIN') min = partes.slice(1, 4).map(Number);
-    else if (partes[0] === 'DOMAIN_MAX') max = partes.slice(1, 4).map(Number);
+    const partes = l.split(/\s+/), chave = partes[0].toUpperCase();
+    if (chave === 'LUT_3D_SIZE') N = parseInt(partes[1], 10);
+    else if (chave === 'LUT_1D_SIZE') throw new Error('LUTs 1D não são suportadas.');
+    else if (chave === 'DOMAIN_MIN') min = partes.slice(1, 4).map(Number) as Rgb;
+    else if (chave === 'DOMAIN_MAX') max = partes.slice(1, 4).map(Number) as Rgb;
+    else if (chave === 'LUT_3D_INPUT_RANGE') { const [a, b] = partes.slice(1, 3).map(Number); min = [a, a, a]; max = [b, b, b]; }
     else if (/^[-+\d.eE]+$/.test(partes[0]) && partes.length >= 3) valores.push(+partes[0], +partes[1], +partes[2]);
   }
-  if (!(N >= 2) || valores.length !== N * N * N * 3) throw new Error('Arquivo .cube inválido.');
-  for (let i = 0; i < valores.length; i++) valores[i] = (valores[i] - min[i % 3]) / (max[i % 3] - min[i % 3]);
-  return { tamanho: N, dados: Float32Array.from(valores) };
+  if (!(N >= 2) || valores.length !== N * N * N * 3 || !valores.every(Number.isFinite)) throw new Error('Arquivo .cube inválido.');
+  if (![0, 1, 2].every((c) => Number.isFinite(max[c] - min[c]) && max[c] !== min[c])) throw new Error('Arquivo .cube inválido.');
+  const lut: Lut = { tamanho: N, dados: Float32Array.from(valores) };
+  if (min.some((v) => v !== 0) || max.some((v) => v !== 1)) lut.dominio = { min, max };
+  return lut;
 }
 
 const BITS_3DL = 12;
 
+/** A mesma LUT para entradas de 0 a 1, reamostrada se tiver `dominio`. Serve para formatos que não guardam o domínio, como `.3dl` e DCTL. */
+export function withoutDomain(lut: Lut): Lut {
+  return lut.dominio ? generateLut((r, g, b) => applyLut(lut, r, g, b, 'tetraedrica'), lut.tamanho) : lut;
+}
+
 export function to3dl(lut: Lut): string {
+  lut = withoutDomain(lut);
   const N = lut.tamanho, maxV = 2 ** BITS_3DL - 1;
   const eixo = Array.from({ length: N }, (_, i) => Math.round((i / (N - 1)) * 1023)).join(' ');
   const linhas = [eixo];
@@ -169,11 +183,12 @@ export function to3dl(lut: Lut): string {
 
 export function parse3dl(texto: string): Lut {
   const linhas = texto.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && /^[-\d\s.]+$/.test(l));
+  if (!linhas.length) throw new Error('Arquivo .3dl inválido.');
   const eixo = linhas[0].split(/\s+/).map(Number);
   const N = eixo.length;
   const trios = linhas.slice(1).map((l) => l.split(/\s+/).map(Number)).filter((t) => t.length === 3);
-  if (N < 2 || trios.length !== N * N * N) throw new Error('Arquivo .3dl inválido.');
-  const maior = Math.max(...trios.flat());
+  if (N < 2 || trios.length !== N * N * N || trios.some((t) => !t.every(Number.isFinite))) throw new Error('Arquivo .3dl inválido.');
+  const maior = trios.reduce((m, t) => Math.max(m, t[0], t[1], t[2]), 0);
   const escala = 2 ** Math.max(10, Math.ceil(Math.log2(maior + 1))) - 1;
   const dados = new Float32Array(N * N * N * 3);
   let k = 0;
@@ -189,6 +204,10 @@ export function parse3dl(texto: string): Lut {
 
 export function applyLut(lut: Lut, r: number, g: number, b: number, interpolacao: Interpolacao = 'trilinear'): Rgb {
   const N = lut.tamanho, d = lut.dados, m = N - 1;
+  if (lut.dominio) {
+    const { min, max } = lut.dominio;
+    r = (r - min[0]) / (max[0] - min[0]); g = (g - min[1]) / (max[1] - min[1]); b = (b - min[2]) / (max[2] - min[2]);
+  }
   const x = lim(r) * m, y = lim(g) * m, z = lim(b) * m;
   const x0 = Math.min(m - 1, Math.floor(x)), y0 = Math.min(m - 1, Math.floor(y)), z0 = Math.min(m - 1, Math.floor(z));
   const fx = x - x0, fy = y - y0, fz = z - z0;
