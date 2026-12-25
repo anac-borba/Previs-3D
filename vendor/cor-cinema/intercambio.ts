@@ -37,15 +37,16 @@ export function toOtio(trechos: TrechoNomeado[], op: OpcoesLinhaDoTempo = {}): s
 
 interface TempoOtio { rate: number; value: number }
 export function fromOtio(texto: string): { nome: string; fps: number; trechos: TrechoNomeado[] } {
-  const t = JSON.parse(texto);
-  if (!String(t.OTIO_SCHEMA ?? '').startsWith('Timeline')) throw new Error('O arquivo não é uma linha do tempo do OpenTimelineIO.');
+  let t;
+  try { t = JSON.parse(texto); } catch { t = null; }
+  if (!String(t?.OTIO_SCHEMA ?? '').startsWith('Timeline')) throw new Error('O arquivo não é uma linha do tempo do OpenTimelineIO.');
   const trilha = (t.tracks?.children ?? []).find((c: { kind?: string }) => c.kind === 'Video') ?? t.tracks?.children?.[0];
   const seg = (x: TempoOtio) => x.value / x.rate;
   let cursor = 0, fps = 24;
   const trechos: TrechoNomeado[] = [];
   for (const c of trilha?.children ?? []) {
-    const d = c.source_range?.duration;
-    if (!d) continue;
+    const d = c?.source_range?.duration;
+    if (!(d?.rate > 0) || !(c.source_range.start_time?.rate > 0)) continue;
     fps = d.rate;
     if (String(c.OTIO_SCHEMA).startsWith('Clip')) trechos.push({ inicio: seg(c.source_range.start_time), fim: seg(c.source_range.start_time) + seg(d), nome: c.name, metadados: c.metadata?.lumiere });
     cursor += seg(d);
@@ -53,8 +54,9 @@ export function fromOtio(texto: string): { nome: string; fps: number; trechos: T
   return { nome: t.name, fps, trechos };
 }
 
+/** Em taxas quebradas (23,976, 29,97), o código conta quadros inteiros sem pular (non-drop), como nas ilhas de edição. */
 export function timecode(segundos: number, fps: number): string {
-  const total = Math.round(segundos * fps), f = total % fps, s = Math.floor(total / fps);
+  const base = Math.max(1, Math.round(fps)), total = Math.round(segundos * fps), f = total % base, s = Math.floor(total / base);
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}:${p(f)}`;
 }

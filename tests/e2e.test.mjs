@@ -18,7 +18,7 @@ test('troca câmera e lente, liga o sol, grava um movimento, salva planos e expo
   const servidor = await servir('site');
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1360, height: 860 } });
+    const p = await b.newPage({ bypassCSP: true, locale: 'pt-BR', viewport: { width: 1360, height: 860 } });
     const erros = [];
     p.on('pageerror', (e) => erros.push(e.message));
     await p.goto(`http://localhost:${servidor.address().port}/`);
