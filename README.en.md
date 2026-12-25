@@ -1,5 +1,9 @@
 # Previs 3D
 
+[![Tests](https://github.com/anac-borba/Previs-3D/actions/workflows/testes.yml/badge.svg)](https://github.com/anac-borba/Previs-3D/actions/workflows/testes.yml)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E)
+![MIT license](https://img.shields.io/badge/license-MIT-555)
+
 *Leia em português: [README.md](README.md)*
 
 A film previsualization tool that runs in the browser. You build the scene, place the camera and see the exact framing a real lens and sensor would give you. Every shot you save goes into a storyboard with its technical data.

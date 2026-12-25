@@ -1,5 +1,9 @@
 # Previs 3D
 
+[![Testes](https://github.com/anac-borba/Previs-3D/actions/workflows/testes.yml/badge.svg)](https://github.com/anac-borba/Previs-3D/actions/workflows/testes.yml)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E)
+![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-555)
+
 *Read in English: [README.en.md](README.en.md)*
 
 Ferramenta de pré-visualização para cinema que roda no navegador. Você monta a cena, posiciona a câmera e vê o enquadramento exato que uma lente e um sensor reais produziriam. Cada plano salvo entra em um storyboard com os dados técnicos.
