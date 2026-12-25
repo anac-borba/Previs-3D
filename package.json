@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "npm run typecheck && node --import tsx --test tests/*.test.ts && npm run build && node --test tests/*.test.mjs"
+    "test": "npm run typecheck && node --import tsx --test tests/*.test.ts && npm run build && node --test --test-concurrency=1 tests/*.test.mjs"
   },
   "dependencies": {
     "three": "^0.128.0"

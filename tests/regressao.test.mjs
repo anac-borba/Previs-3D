@@ -29,14 +29,21 @@ test('regressão visual: a cena de exemplo vista pela câmera, com e sem a luz d
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1360, height: 860 }, colorScheme: 'dark' });
     await p.goto(`http://localhost:${servidor.address().port}/`);
     await p.waitForSelector('html[data-pronto]');
-    const medir = async (seletor) => p.evaluate(grade(), seletor);
+    const medir = async (seletor) => {
+      let antes = '';
+      for (let i = 0; i < 60; i++) {
+        await p.waitForTimeout(400);
+        const agora = await p.evaluate(grade(), seletor);
+        if (JSON.stringify(agora) === antes && new Set(agora).size > 1) return agora;
+        antes = JSON.stringify(agora);
+      }
+      throw new Error('a cena não parou de mudar em 24 s');
+    };
     const atual = {};
-    await p.waitForTimeout(800);
     atual.camera = await medir('#cCam');
     await p.check('#solAtivo');
     await p.fill('#data', '2026-12-21'); await p.dispatchEvent('#data', 'input');
     await p.fill('#hora', '17:40'); await p.dispatchEvent('#hora', 'input');
-    await p.waitForTimeout(800);
     atual.sol = await medir('#cCam');
     if (!existsSync(BASE) || process.env.ATUALIZAR_REFERENCIA) { await writeFile(BASE, JSON.stringify(atual)); return; }
     const ref = JSON.parse(await readFile(BASE, 'utf8'));
