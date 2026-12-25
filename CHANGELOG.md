@@ -2,7 +2,7 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
-## Próxima versão
+## 2.5.0 — 2026-12-25
 
 - Vários projetos: cada projeto fica guardado no navegador, e a [central](https://anac-borba.github.io/Gerador-de-LUT/projetos.html) abre, duplica e exclui qualquer um deles. “Novo projeto” não apaga mais o anterior.
 - Correção: com o armazenamento do navegador cheio, o projeto deixava de ser salvo sem aviso. Agora ele passa para o IndexedDB, que tem muito mais espaço, e, se nem isso funcionar, a ferramenta avisa.
