@@ -20,7 +20,6 @@ interface Estado { camera: CameraEstado; itens: Item[]; movimento: { inicio: Pos
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const CAMADA_SET = 1;
 const rad = (g: number) => (g * Math.PI) / 180;
-const CHAVE = 'previs3d.v2';
 const LUGARES: Record<string, [number, number, number]> = {
   goiania: [-16.6869, -49.2648, -3], saopaulo: [-23.5505, -46.6333, -3], rio: [-22.9068, -43.1729, -3], lisboa: [38.7223, -9.1393, 0], losangeles: [34.0522, -118.2437, -8], toquio: [35.6762, 139.6503, 9],
   estocolmo: [59.3293, 18.0686, 1], faro: [57.9167, 19.1667, 1], uppsala: [59.8586, 17.6389, 1], reykjavik: [64.1466, -21.9426, 0],
@@ -711,9 +710,12 @@ $('baixarPlantaPng').addEventListener('click', () => {
 
 function salvarLocal() {
   const cenaSalva = { camera: estado.camera, itens: estado.itens, movimento: estado.movimento, sol: estado.sol };
-  try { localStorage.setItem(CHAVE, JSON.stringify(cenaSalva)); } catch { return; }
+  const uid = obterProjeto().extras?.uid;
   clearTimeout((salvarLocal as any)._t);
-  (salvarLocal as any)._t = setTimeout(() => { const p = obterProjeto(); atualizarProjeto({ ...p, extras: { ...(p.extras ?? {}), previs: cenaSalva } }); }, 600);
+  (salvarLocal as any)._t = setTimeout(() => {
+    const p = obterProjeto();
+    if (p.extras?.uid === uid) atualizarProjeto({ ...p, extras: { ...(p.extras ?? {}), previs: cenaSalva } });
+  }, 600);
 }
 
 function carregar(dados: any) {
@@ -756,13 +758,25 @@ function redimensionar() {
 }
 addEventListener('resize', redimensionar);
 
+const INICIAL = structuredClone({ camera: estado.camera, movimento: estado.movimento, sol: estado.sol });
 let salvo: any = null;
-try { salvo = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') ?? (obterProjeto().extras?.previs as any) ?? JSON.parse(localStorage.getItem('previs3d.v1') ?? 'null'); } catch { salvo = null; }
+try { salvo = (obterProjeto().extras?.previs as any) ?? JSON.parse(localStorage.getItem('previs3d.v2') ?? localStorage.getItem('previs3d.v1') ?? 'null'); } catch { salvo = null; }
 preencherSelects();
-if (!carregar(salvo)) cenaExemplo();
+if (!carregar(salvo)) { cenaExemplo(); clearTimeout((salvarLocal as any)._t); }
+else if (!obterProjeto().extras?.previs) salvarLocal();
+try { localStorage.removeItem('previs3d.v2'); localStorage.removeItem('previs3d.v1'); } catch { salvo = null; }
 atualizarOrbita();
 reconstruirCena(); sincronizarControles(); desenharTrajeto();
-aoMudarProjeto(desenharStoryboard);
+let projetoAberto = obterProjeto().extras?.uid;
+aoMudarProjeto((p) => {
+  desenharStoryboard(p);
+  if (p.extras?.uid === projetoAberto) return;
+  projetoAberto = p.extras?.uid;
+  clearTimeout((salvarLocal as any)._t);
+  Object.assign(estado, structuredClone(INICIAL));
+  if (!carregar(structuredClone(p.extras?.previs))) { estado.itens = []; cenaExemplo(); clearTimeout((salvarLocal as any)._t); }
+  reconstruirCena(); sincronizarControles(); atualizarCamera(); desenharTrajeto();
+});
 desenharStoryboard(obterProjeto());
 redimensionar();
 const laco = () => { rSet.render(cena, camSet); rCam.render(cena, camFilme); requestAnimationFrame(laco); };

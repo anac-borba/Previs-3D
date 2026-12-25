@@ -4,11 +4,14 @@ Todas as versões do projeto, da mais nova para a mais antiga.
 
 ## Próxima versão
 
+- Vários projetos: cada projeto fica guardado no navegador, e a [central](https://anac-borba.github.io/Gerador-de-LUT/projetos.html) abre, duplica e exclui qualquer um deles. “Novo projeto” não apaga mais o anterior.
+- Correção: com o armazenamento do navegador cheio, o projeto deixava de ser salvo sem aviso. Agora ele passa para o IndexedDB, que tem muito mais espaço, e, se nem isso funcionar, a ferramenta avisa.
+- Correção: a cena agora pertence ao projeto. Antes, abrir outro projeto mostrava a cena do anterior.
 - **Segurança:** nomes e imagens de um arquivo `.lumiere` iam para a página sem tratamento, e um projeto preparado por outra pessoa podia rodar código nela. Agora todo texto do projeto é tratado, só imagens embutidas são aceitas e a página recusa scripts de fora. Um teste abre um projeto hostil a cada mudança.
 - Correção: mover a câmera e salvar um plano logo depois podia apagar o plano, porque a cena era gravada com uma cópia antiga do projeto.
 - Uma cena salva com itens inválidos não impede mais a página de abrir.
 - Biblioteca Cor Cinema atualizada: um EXR cortado não congela mais a página, e o código de tempo em 23,976 e 29,97 quadros por segundo conta quadros inteiros.
-- Quando o projeto não cabe no navegador, a página avisa para baixar o arquivo, e um projeto salvo que não pode ser lido é guardado numa cópia em vez de apagado.
+- Um projeto salvo que não pode ser lido é guardado numa cópia em vez de apagado.
 - Acessibilidade: a página passa no axe (WCAG 2.1 AA) no celular e no computador, no claro e no escuro, e o CI barra qualquer problema novo.
 - Correção: no celular, a página rolava 40px para o lado por causa da barra do storyboard.
 

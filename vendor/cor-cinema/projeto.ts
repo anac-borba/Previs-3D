@@ -89,6 +89,7 @@ export interface Comparacao {
   takeA: string;
   takeB: string;
   diferencas: Diferenca[];
+  tamanho?: [number, number];
 }
 
 export interface Filme {

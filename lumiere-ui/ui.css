@@ -17,7 +17,8 @@ body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.45 Jost,sys
 .lm-projeto input{font:inherit;font-size:16px;color:var(--texto);background:transparent;border:1px solid transparent;padding:4px 8px;width:200px}
 .lm-projeto input::placeholder{color:var(--suave);opacity:1}
 .lm-projeto input:hover,.lm-projeto input:focus{border-color:var(--linha);outline:none;background:var(--painel)}
-.lm-contagem{font-size:14.5px;color:var(--fraco)}
+.lm-contagem{font-size:14.5px;color:var(--fraco);text-decoration:none}
+.lm-contagem:hover{color:var(--texto);text-decoration:underline}
 button,.botao{font:inherit;color:var(--texto);background:var(--painel2);border:1px solid transparent;padding:7px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.2s}
 button:hover,.botao:hover{border-color:var(--acento)}
 button:disabled{opacity:.45;cursor:default;border-color:transparent}
@@ -34,12 +35,15 @@ input[type=range]{width:100%;accent-color:var(--acento)}
 .lm-menu{position:relative}
 .lm-menu>div{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;background:var(--painel);border:1px solid var(--linha);padding:6px;display:none;z-index:40;box-shadow:0 20px 40px -20px #000}
 .lm-menu.on>div{display:block}
+.lm-menu>div a{display:block;padding:8px 10px;text-decoration:none}
+.lm-menu>div a:hover{background:var(--painel2)}
 .lm-menu>div button{width:100%;justify-content:flex-start;background:transparent;border:0;padding:8px 10px}
 .lm-menu>div button:hover{background:var(--painel2)}
 .lm-menu hr{border:0;border-top:1px solid var(--linha);margin:4px 0}
 .lm-fluxo a.lm-caderno{margin-left:6px}
 
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}
-@media (max-width:900px){.lm-topo{gap:6px 12px}.lm-fluxo{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lm-contagem{display:none}.lm-projeto input{width:0;min-width:0;flex:1}.lm-projeto{flex:1;min-width:0}}
+@media (max-width:1460px){.lm-contagem{display:none}}
+@media (max-width:900px){.lm-topo{gap:6px 12px}.lm-fluxo{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lm-projeto input{width:0;min-width:0;flex:1}.lm-projeto{flex:1;min-width:0}}
 @media (max-width:560px){.lm-projeto{order:4;flex:none;width:100%}.lm-botoes{margin-left:auto}}
 .lm-oculto{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

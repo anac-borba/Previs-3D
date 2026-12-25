@@ -1,8 +1,9 @@
-import { createProject, loadFromBrowser, saveToBrowser, parseProject, serializeProject, type Projeto } from 'cor-cinema';
+import { createProject, loadFromBrowser, saveToBrowser, parseProject, serializeProject, CHAVE_NAVEGADOR, type Projeto } from 'cor-cinema';
+import { arquivar, buscarNaBiblioteca, comUid, prepararImportado, temConteudo, totalDeItens, uidDe } from './biblioteca';
 
 export type Idioma = 'pt' | 'en';
 export type Dicionario = Record<string, { pt: string; en: string }>;
-export type FerramentaId = 'previs' | 'continuidade' | 'analisador' | 'lut' | 'caderno';
+export type FerramentaId = 'previs' | 'continuidade' | 'analisador' | 'lut' | 'caderno' | 'projetos';
 
 const FERRAMENTAS: { id: FerramentaId; caminho: string; pt: string; en: string; cor: string }[] = [
   { id: 'previs', caminho: '/Previs-3D/', pt: 'Previs 3D', en: '3D Previs', cor: 'var(--c1)' },
@@ -11,7 +12,13 @@ const FERRAMENTAS: { id: FerramentaId; caminho: string; pt: string; en: string; 
   { id: 'lut', caminho: '/Gerador-de-LUT/', pt: 'Gerador de LUT', en: 'LUT Generator', cor: 'var(--c4)' },
 ];
 
+const CENTRAL = '/Gerador-de-LUT/projetos.html';
+const CHAVE_ATUAL = 'lumiere:atual';
+
 const COMUM: Dicionario = {
+  todos: { pt: 'Todos os projetos', en: 'All projects' },
+  cheio: { pt: 'Este navegador não deixou salvar o projeto. Baixe o arquivo .lumiere para não perder nada.', en: 'This browser did not allow the project to be saved. Download the .lumiere file so nothing is lost.' },
+  guardado: { pt: 'Projeto novo. O anterior está em Todos os projetos.', en: 'New project. The previous one is in All projects.' },
   caderno: { pt: 'Caderno', en: 'Notebook' },
   projeto: { pt: 'Projeto', en: 'Project' },
   novo: { pt: 'Novo projeto', en: 'New project' },
@@ -23,7 +30,6 @@ const COMUM: Dicionario = {
   item: { pt: '1 item no projeto', en: '1 item in the project' },
   aberto: { pt: 'Projeto aberto: {t}', en: 'Project opened: {t}' },
   salvo: { pt: 'Projeto salvo.', en: 'Project saved.' },
-  semEspaco: { pt: 'O projeto não coube no navegador. Use Projeto > Salvar para baixar o arquivo e não perder nada.', en: 'The project did not fit in the browser. Use Project > Save to download the file so nothing is lost.' },
   ilegivel: { pt: 'O projeto salvo aqui não pôde ser aberto. Guardei uma cópia dele.', en: 'The project saved here could not be opened. I kept a copy of it.' },
   modo: { pt: 'Alternar modo claro e escuro', en: 'Toggle light and dark mode' },
   idioma: { pt: 'Switch to English', en: 'Mudar para português' },
@@ -33,6 +39,7 @@ const COMUM: Dicionario = {
 let idioma: Idioma = 'pt';
 let dic: Dicionario = { ...COMUM };
 let projeto: Projeto = createProject();
+let carregando = false;
 const ouvintes: ((p: Projeto) => void)[] = [];
 
 function guardado(chave: string): string | null {
@@ -86,10 +93,47 @@ export function obterProjeto(): Projeto {
   return projeto;
 }
 
+function persistir(p: Projeto) {
+  if (!temConteudo(p)) { saveToBrowser(p); guardar(CHAVE_ATUAL, `${uidDe(p)}|${p.atualizadoEm}`); return; }
+  const rapido = saveToBrowser(p);
+  void arquivar(p).then((ok) => {
+    if (!rapido && ok) { try { localStorage.removeItem(CHAVE_NAVEGADOR); } catch { return; } }
+    if (!rapido && !ok) avisar(t('cheio'), 9000);
+    if (rapido || ok) guardar(CHAVE_ATUAL, `${uidDe(p)}|${p.atualizadoEm}`);
+  });
+}
+
 export function atualizarProjeto(p: Projeto) {
-  projeto = p;
-  if (!saveToBrowser(p)) avisar(t('semEspaco'), 8000);
-  ouvintes.forEach((f) => f(p));
+  const mesmo = uidDe(p) === uidDe(projeto);
+  let novo = comUid(p);
+  if (mesmo && p !== projeto && p.atualizadoEm <= projeto.atualizadoEm) novo = { ...novo, atualizadoEm: new Date(Math.max(Date.now(), (Date.parse(projeto.atualizadoEm) || 0) + 1)).toISOString() };
+  projeto = novo;
+  if (!carregando) persistir(novo);
+  ouvintes.forEach((f) => f(novo));
+}
+
+async function sincronizar() {
+  const [uid, data] = (guardado(CHAVE_ATUAL) ?? '').split('|');
+  const rapido = loadFromBrowser();
+  if (rapido && (!uid || (uidDe(rapido) === uid && rapido.atualizadoEm >= data))) {
+    if (uidDe(rapido) === uidDe(projeto) && rapido.atualizadoEm === projeto.atualizadoEm) return;
+    projeto = comUid(rapido);
+  } else {
+    const salvo = uid ? await buscarNaBiblioteca(uid) : null;
+    if (guardado(CHAVE_ATUAL) !== `${uid}|${data}`) return;
+    if (!salvo || (uid === uidDe(projeto) && salvo.atualizadoEm <= projeto.atualizadoEm)) return;
+    projeto = salvo;
+  }
+  ouvintes.forEach((f) => f(projeto));
+}
+
+export async function trocarProjeto(p: Projeto) {
+  if (temConteudo(projeto)) await arquivar(projeto);
+  atualizarProjeto(comUid(p));
+}
+
+export function planoDoEndereco(): string {
+  return new URLSearchParams(location.search).get('plano') ?? '';
 }
 
 export function aoMudarProjeto(f: (p: Projeto) => void) {
@@ -102,14 +146,15 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
   const topo = document.createElement('header');
   topo.className = 'lm-topo';
   topo.innerHTML = `
-    <a class="lm-marca" href="/projeto-lumiere/">Projeto <span>Lumière</span></a>
+    <a class="lm-marca" href="${CENTRAL}">Projeto <span>Lumière</span></a>
     <nav class="lm-fluxo" aria-label="Lumière">${FERRAMENTAS.map((f, i) => `<a href="${f.caminho}" style="--cor:${f.cor}" ${f.id === atual ? 'aria-current="page"' : ''}><i>${i + 1}</i><span data-t="ferr-${f.id}"></span></a>`).join('')}<a class="lm-caderno" href="/Analisador-de-Fotografia/caderno.html" ${atual === 'caderno' ? 'aria-current="page"' : ''}><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 2.5h8.5a1.5 1.5 0 0 1 1.5 1.5v9.5H4.5A1.5 1.5 0 0 1 3 12z M3 12a1.5 1.5 0 0 1 1.5-1.5H13" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span data-t="caderno"></span></a></nav>
     <div class="lm-projeto">
       <input id="lm-titulo" data-t-aria="nomear" data-t-placeholder="nomear" maxlength="80">
-      <span class="lm-contagem" id="lm-contagem"></span>
+      <a class="lm-contagem" id="lm-contagem" href="${CENTRAL}"></a>
       <div class="lm-menu" id="lm-menu">
         <button class="pequeno" id="lm-menu-botao" aria-haspopup="true" data-t="projeto"></button>
         <div role="menu">
+          <a role="menuitem" href="${CENTRAL}" data-t="todos"></a>
           <button role="menuitem" id="lm-novo" data-t="novo"></button>
           <button role="menuitem" id="lm-abrir" data-t="abrir"></button>
           <button role="menuitem" id="lm-salvar" data-t="salvar"></button>
@@ -132,7 +177,7 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
   const menu = topo.querySelector<HTMLElement>('#lm-menu')!;
   const mostrar = (p: Projeto) => {
     campo.value = [COMUM.semTitulo.pt, COMUM.semTitulo.en].includes(p.titulo) ? '' : p.titulo;
-    const n = p.planos.length + p.referencias.length + p.analises.length + p.looks.length + p.comparacoes.length + (p.filmes?.length ?? 0);
+    const n = totalDeItens(p);
     contagem.textContent = n === 1 ? t('item') : n ? t('itens', { n }) : '';
   };
   aoMudarProjeto(mostrar);
@@ -140,7 +185,12 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
   campo.addEventListener('change', () => atualizarProjeto({ ...projeto, titulo: campo.value.trim() || t('semTitulo'), atualizadoEm: new Date().toISOString() }));
   topo.querySelector('#lm-menu-botao')!.addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('on'); });
   document.addEventListener('click', () => menu.classList.remove('on'));
-  topo.querySelector('#lm-novo')!.addEventListener('click', () => { if (confirm(t('confirmarNovo'))) atualizarProjeto(createProject(t('semTitulo'))); });
+  topo.querySelector('#lm-novo')!.addEventListener('click', async () => {
+    const havia = temConteudo(projeto);
+    if (havia && !(await arquivar(projeto)) && !confirm(t('confirmarNovo'))) return;
+    atualizarProjeto(comUid(createProject(t('semTitulo'))));
+    if (havia) avisar(t('guardado'), 5000);
+  });
   topo.querySelector('#lm-salvar')!.addEventListener('click', () => {
     baixar(new Blob([serializeProject(projeto)], { type: 'application/json' }), `${nomeArquivo(projeto.titulo)}.lumiere`);
     avisar(t('salvo'));
@@ -151,7 +201,7 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
     const f = arquivo.files?.[0];
     arquivo.value = '';
     if (!f) return;
-    try { const p = parseProject(await f.text()); atualizarProjeto(p); avisar(t('aberto', { t: p.titulo })); }
+    try { const p = await prepararImportado(parseProject(await f.text())); await trocarProjeto(p); avisar(t('aberto', { t: p.titulo })); }
     catch (e) { avisar((e as Error).message, 6000); }
   });
 }
@@ -190,14 +240,19 @@ export function iniciar(opcoes: { ferramenta: FerramentaId; titulo: { pt: string
   const salvo = guardado('lumiere:idioma');
   idioma = salvo === 'en' || salvo === 'pt' ? salvo : navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
   dic = { ...COMUM, ...opcoes.textos };
-  const lido = loadFromBrowser(), ilegivel = !lido && !!guardado('lumiere:projeto');
-  projeto = lido ?? createProject(t('semTitulo'));
+  const rapido = loadFromBrowser();
+  projeto = comUid(rapido ?? createProject(t('semTitulo')));
+  if (rapido && !uidDe(rapido)) persistir(projeto);
+  carregando = !rapido && !!guardado(CHAVE_ATUAL);
+  const inicial = projeto, ilegivel = !rapido && !!guardado(CHAVE_NAVEGADOR);
   montarTopo(opcoes.ferramenta, opcoes.titulo);
   montarBotoes(() => { opcoes.aoTrocarIdioma?.(); ouvintes.forEach((f) => f(projeto)); document.title = `${t('titulo-ferramenta')} · Projeto Lumière`; });
   traduzirPagina();
   document.title = `${t('titulo-ferramenta')} · Projeto Lumière`;
-  window.addEventListener('storage', (e) => { if (e.key === 'lumiere:projeto') { const p = loadFromBrowser(); if (p) { projeto = p; ouvintes.forEach((f) => f(p)); } } });
-  if (ilegivel) avisar(t('ilegivel'), 8000);
+  window.addEventListener('storage', (e) => { if (e.key === CHAVE_NAVEGADOR || e.key === CHAVE_ATUAL) void sincronizar(); });
+  const avisarIlegivel = () => { if (ilegivel && projeto === inicial) avisar(t('ilegivel'), 8000); };
+  if (carregando) setTimeout(() => void sincronizar().finally(() => { carregando = false; avisarIlegivel(); }));
+  else avisarIlegivel();
   if (opcoes.offline && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(opcoes.offline).catch(() => undefined);
 }
 
