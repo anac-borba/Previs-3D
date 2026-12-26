@@ -3,10 +3,10 @@ const THREE: any = THREE_;
 
 export type PoseAtor = 'pe' | 'sentado' | 'andando';
 export type Corpo = 'feminino' | 'masculino';
-export type Forma = 'caixa' | 'mesa' | 'mesaPosta' | 'cadeira' | 'luminaria';
+export type Forma = 'caixa' | 'mesa' | 'mesaPosta' | 'cadeira' | 'luminaria' | 'cilindro' | 'esfera';
 export const POSES: PoseAtor[] = ['pe', 'sentado', 'andando'];
 export const CORPOS: Corpo[] = ['feminino', 'masculino'];
-export const FORMAS: Forma[] = ['caixa', 'mesa', 'mesaPosta', 'cadeira', 'luminaria'];
+export const FORMAS: Forma[] = ['caixa', 'mesa', 'mesaPosta', 'cadeira', 'luminaria', 'cilindro', 'esfera'];
 
 interface Modelo { topo: number; partes: Record<string, any> }
 const modelos: Record<string, Modelo> = {};
@@ -75,6 +75,13 @@ export function criarObjeto(i: { forma?: Forma; largura?: number; altura: number
     const cupula = malha(new THREE.ConeGeometry(l / 2, l * 0.42, 40, 1, true), materia(i.cor, 0.7, { side: THREE.DoubleSide })); cupula.position.y = a; cupula.castShadow = false; g.add(cupula);
     const fio = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 3, 6), materia(0x111111)); fio.position.y = a + 1.5 + l * 0.2; g.add(fio);
     const lampada = new THREE.Mesh(new THREE.SphereGeometry(l * 0.12, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe3bd })); lampada.position.y = a - l * 0.1; g.add(lampada);
+  } else if (forma === 'cilindro') {
+    const raio = p / 2, tubo = malha(new THREE.CylinderGeometry(raio, raio, l, 48), materia(i.cor, 0.35)); tubo.rotation.z = Math.PI / 2; tubo.position.y = a - raio; g.add(tubo);
+    [-0.36, -0.12, 0.12, 0.36].forEach((k) => { const aro = malha(new THREE.CylinderGeometry(raio * 1.08, raio * 1.08, l * 0.035, 48), materia(0x9a9a98, 0.3)); aro.rotation.z = Math.PI / 2; aro.position.set(k * l, a - raio, 0); g.add(aro); });
+    if (a > p + 0.1) { caixa(l * 1.06, 0.05, p * 1.2, 0, a - p - 0.025, 0, materia(0x3a3a3a)); pes(0.05, a - p - 0.05); }
+  } else if (forma === 'esfera') {
+    const bola = malha(new THREE.SphereGeometry(l / 2, 40, 28), materia(i.cor, 0.35)); bola.position.y = a; g.add(bola);
+    const haste = new THREE.Mesh(new THREE.CylinderGeometry(l * 0.07, l * 0.07, 3, 16), materia(i.cor, 0.5)); haste.position.y = a + 1.5 + l * 0.45; g.add(haste);
   } else caixa(l, a, p, 0, a / 2, 0);
   return g;
 }

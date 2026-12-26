@@ -141,9 +141,9 @@ class Malha:
         self.materiais += [material_] * len(faces)
         self.suaves += [suave] * len(faces)
 
-    def caixa(self, w, d, h, x, y, z):
+    def caixa(self, w, d, h, x, y, z, material_=0):
         v = [(x + a * w / 2, y + b * d / 2, z + c * h / 2) for c in (-1, 1) for b in (-1, 1) for a in (-1, 1)]
-        self.juntar(v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)])
+        self.juntar(v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)], material_)
 
     def pes(self, w, d, espessura, topo):
         for a in (-1, 1):
@@ -181,6 +181,21 @@ def criar_objeto(item, colecao):
         extras = [material_hex('Lumière · lâmpada', '#ffe3bd')]
         raio = w * 0.12
         m.torno([(raio * math.sin(math.pi * k / 10), -w * 0.1 - raio * math.cos(math.pi * k / 10)) for k in range(11)], 0, 0, h, 1)
+    elif forma == 'cilindro':
+        r, passos = d / 2, 40
+        for x0, x1, raio, mat in [(-w / 2, w / 2, r, 0)] + [(k * w - w * 0.0175, k * w + w * 0.0175, r * 1.08, 1) for k in (-0.36, -0.12, 0.12, 0.36)]:
+            anel = [(raio * math.cos(2 * math.pi * k / passos), raio * math.sin(2 * math.pi * k / passos)) for k in range(passos)]
+            v = [(x, y, h - r + z) for x in (x0, x1) for y, z in anel]
+            m.juntar(v, [(k, (k + 1) % passos, passos + (k + 1) % passos, passos + k) for k in range(passos)], mat, True)
+            m.juntar(v, [tuple(reversed(range(passos))), tuple(range(passos, 2 * passos))], mat)
+        extras = [material_hex('Lumière · aro', '#9a9a98', 0.3), material_hex('Lumière · base', '#3a3a3a')]
+        if h > d + 0.1:
+            m.caixa(w * 1.06, d * 1.2, 0.05, 0, 0, h - d - 0.025, 2)
+            m.pes(w, d, 0.05, h - d - 0.05)
+    elif forma == 'esfera':
+        r = w / 2
+        m.torno([(r * math.sin(math.pi * k / 24), -r * math.cos(math.pi * k / 24)) for k in range(25)], 0, 0, h, 0)
+        m.torno([(w * 0.07, r * 0.9), (w * 0.07, 3)], 0, 0, h, 0)
     else:
         m.caixa(w, d, h, 0, 0, h / 2)
     malha = bpy.data.meshes.new(nome)

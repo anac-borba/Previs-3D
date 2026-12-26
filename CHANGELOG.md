@@ -4,6 +4,7 @@ Todas as versões do projeto, da mais nova para a mais antiga.
 
 ## Próxima versão
 
+- Quadro de referência: uma imagem de filme ao lado do set, ou por cima dele, para ajustar a câmera. Novas formas: cilindro deitado e esfera suspensa, também no add-on do Blender. Nova proporção de tela: 1,37:1.
 - Add-on do Blender 2.5.0: os atores chegam com o corpo, a pose, a roupa e a pele da Previs, no lugar dos cilindros, e a mesa, a cadeira e a luminária chegam com a forma certa.
 - Novo visual, inspirado no visor de uma câmera de cinema: a imagem ocupa a tela, e os dados técnicos ficam no topo. A fonte agora é a Archivo, servida pelo próprio site.
 - Atores com corpo humano no lugar dos cilindros: dois corpos, em pé, sentados ou andando, com cor de roupa e de pele. Vêm do MakeHuman (CC0), e `scripts/gerar-atores.py` refaz o arquivo.

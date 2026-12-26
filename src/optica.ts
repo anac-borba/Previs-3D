@@ -36,7 +36,7 @@ export const LENTES: Serie[] = [
   { id: 'cooke-anamorphic', nome: 'Cooke Anamorphic/i 2x', focais: [25, 32, 40, 50, 65, 75, 100, 135, 180], anamorfico: 2, cobertura: 's35' },
 ];
 
-export const PROPORCOES: Record<string, number> = { '2.39:1': 2.39, '1.85:1': 1.85, '16:9': 16 / 9, '4:3': 4 / 3 };
+export const PROPORCOES: Record<string, number> = { '2.39:1': 2.39, '1.85:1': 1.85, '16:9': 16 / 9, '1.37:1': 1.37, '4:3': 4 / 3 };
 const grau = (r: number) => (r * 180) / Math.PI;
 
 export function areaUtil(sensor: Sensor, proporcao: number, anamorfico = 1): Sensor {

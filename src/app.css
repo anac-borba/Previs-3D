@@ -12,6 +12,12 @@ main.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;heigh
 .vista canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vCam,.trocada #vSet{inset:0;z-index:0}
 #vSet,.trocada #vCam{inset:20px 28px auto auto;width:clamp(230px,22vw,330px);height:auto;aspect-ratio:14/9;z-index:1;outline:1px solid rgba(255,255,255,.4)}
+#vRef{position:absolute;inset:0 50% 0 0;display:flex;align-items:center;justify-content:center;padding-right:2px;background:#000}
+#vRef[hidden]{display:none}
+#vRef img{max-width:100%;max-height:100%;object-fit:contain}
+.comRef #vCam,.comRef.trocada #vSet{left:50%}
+@media(min-width:1081px){.comRef:not(.trocada) #vSet{inset:16px 20px auto auto;width:auto;aspect-ratio:auto;outline:0;background:none;overflow:visible}.comRef:not(.trocada) #cSet{display:none}.comRef:not(.trocada) #trocarVistas{position:static}}
+#refSobre{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cSet{touch-action:none;cursor:grab}
 #trocarVistas{position:absolute;right:8px;bottom:8px;color:#fff;background:rgba(0,0,0,.72);border-color:rgba(255,255,255,.5)}
 #trocarVistas:hover{background:#000;border-color:#fff}

@@ -99,3 +99,31 @@ test('salvar um plano logo depois de mexer na câmera não perde o plano', { tim
     assert.equal(projeto.extras.previs.camera.focal, 50);
   } finally { await b.close(); servidor.close(); }
 });
+
+test('quadro de referência: aparece ao lado, vai para cima do set, fica salvo e sai', { timeout: 60000 }, async () => {
+  const servidor = await servir('site');
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1360, height: 860 } }), erros = [];
+    p.on('pageerror', (e) => erros.push(e.message));
+    const abrir = async () => { await p.goto(`http://localhost:${servidor.address().port}/`); await p.waitForSelector('html[data-pronto]'); };
+    await abrir();
+    await p.click('[data-painel=referencia]');
+    await p.setInputFiles('#refArquivo', { name: 'ruim.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nada') });
+    await p.waitForSelector('.lm-aviso.on');
+    assert.ok(await p.isHidden('#vRef'));
+    await p.setInputFiles('#refArquivo', 'docs/tela.png');
+    await p.waitForSelector('#vRef:not([hidden])');
+    const [ref, cam] = await Promise.all(['#vRef', '#vCam'].map((s) => p.locator(s).boundingBox()));
+    assert.ok(ref.x + ref.width <= cam.x + 1);
+    await p.selectOption('#refModo', 'sobre');
+    assert.ok(await p.isHidden('#vRef') && await p.isVisible('#refSobre'));
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('lumiere:projeto') ?? '{}').extras?.previs?.referencia?.modo === 'sobre');
+    await abrir();
+    assert.ok(await p.isVisible('#refSobre'));
+    await p.click('[data-painel=referencia]');
+    await p.click('#refRemover');
+    assert.ok(await p.isHidden('#refSobre'));
+    assert.deepEqual(erros, []);
+  } finally { await b.close(); servidor.close(); }
+});

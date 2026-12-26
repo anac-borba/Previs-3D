@@ -23,7 +23,8 @@
     <div class="leitura"><label for="roll" data-t="roll"></label><output id="oRoll"></output><input type="range" id="roll" min="-30" max="30" step="1" value="0"></div>
   </div>
   <div class="vistas" id="vistas">
-    <div class="vista" id="vCam"><canvas id="cCam"></canvas><div id="quadro"><div id="janela"><div class="terco"></div></div></div><div id="hud"></div></div>
+    <div id="vRef" hidden><img alt=""></div>
+    <div class="vista" id="vCam"><canvas id="cCam"></canvas><div id="quadro"><div id="janela"><img id="refSobre" alt="" hidden><div class="terco"></div></div></div><div id="hud"></div></div>
     <div class="vista" id="vSet"><canvas id="cSet"></canvas><button type="button" class="pequeno" id="trocarVistas" data-t="trocarVistas"></button></div>
     <section class="painel" id="painel-cena" hidden>
       <div class="botoes"><button data-add="ator" data-t="addAtor"></button><button data-add="objeto" data-t="addObjeto"></button><button data-add="luz" data-t="addLuz"></button></div>
@@ -53,6 +54,14 @@
       <div class="campo"><label for="norte" data-t="norte"></label><input type="range" id="norte" min="-180" max="180" step="5" value="0"><output id="oNorte"></output></div>
     </div>
     </section>
+    <section class="painel" id="painel-referencia" hidden>
+    <p class="dica" data-t="refDica"></p>
+    <div class="botoes"><button type="button" id="refEscolher" data-t="refEscolher"></button><button type="button" id="refRemover" data-t="remover" hidden></button><input type="file" id="refArquivo" accept="image/*" hidden></div>
+    <div id="refCampos" hidden>
+      <div class="campo"><label for="refModo" data-t="refModo"></label><select id="refModo"><option value="lado" data-t="ref-lado"></option><option value="sobre" data-t="ref-sobre"></option></select></div>
+      <div class="campo" id="refOpacidadeCampo"><label for="refOpacidade" data-t="refOpacidade"></label><input type="range" id="refOpacidade" min="10" max="90" step="5" value="50"><output id="oRefOpacidade"></output></div>
+    </div>
+    </section>
     <section class="painel" id="painel-movimento" hidden>
     <div class="botoes"><button id="marcarInicio" data-t="marcarInicio"></button><button id="marcarFim" data-t="marcarFim"></button><button id="tocar" data-t="tocar" disabled></button><button id="limparMov" data-t="limpar"></button></div>
     <div class="campo"><label for="duracao" data-t="duracaoS"></label><input type="number" id="duracao" min="0.5" max="60" step="0.5" value="4"></div>
@@ -64,6 +73,7 @@
       <button type="button" data-painel="cena" aria-expanded="false" aria-controls="painel-cena" data-t="cenaTitulo"></button>
       <button type="button" data-painel="luz" aria-expanded="false" aria-controls="painel-luz" data-t="plantaDeLuz"></button>
       <button type="button" data-painel="sol" aria-expanded="false" aria-controls="painel-sol" data-t="sol"></button>
+      <button type="button" data-painel="referencia" aria-expanded="false" aria-controls="painel-referencia" data-t="refTitulo"></button>
       <button type="button" data-painel="movimento" aria-expanded="false" aria-controls="painel-movimento" data-t="movimento"></button>
     </div>
     <div class="saidas"><button class="pequeno" id="verOrdem" disabled data-t="verOrdem"></button><button class="pequeno" id="exportarCsv" disabled data-t="exportarCsv"></button><button class="pequeno" id="exportarOtio" disabled title="OpenTimelineIO">.otio</button><button class="pequeno" id="exportarPdf" disabled data-t="exportarPdf"></button><a class="botao pequeno" href="lumiere-previs-blender.zip" download data-t="blender"></a><button class="pequeno primario" id="salvarPlano" data-t="salvarPlano"></button></div>

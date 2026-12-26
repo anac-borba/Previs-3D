@@ -1,5 +1,5 @@
 import { addToProject, removeFromProject, novoId, type Plano, type Projeto } from 'cor-cinema';
-import { esc, imagem, iniciar, t, idiomaAtual, avisar, baixar, obterProjeto, atualizarProjeto, aoMudarProjeto } from '../lumiere-ui/ui';
+import { esc, imagem, iniciar, miniatura, t, idiomaAtual, avisar, baixar, obterProjeto, atualizarProjeto, aoMudarProjeto } from '../lumiere-ui/ui';
 import * as O from './optica';
 import { ESQUEMAS, posicionar, razaoDeContraste, diagramaSvg, type Funcao } from './luz';
 import { shootingOrder, toOtio } from 'cor-cinema';
@@ -16,7 +16,8 @@ interface Item { id: number; tipo: Tipo; nome: string; x: number; z: number; rot
 interface CameraEstado { x: number; z: number; altura: number; pan: number; tilt: number; roll: number; focal: number; sensor: string; lente: string; proporcao: string }
 interface Pose { x: number; z: number; altura: number; pan: number; tilt: number; roll: number; focal: number }
 interface SolEstado { ativo: boolean; lugar: string; lat: number; lon: number; fuso: number; data: string; hora: string; norte: number }
-interface Estado { camera: CameraEstado; itens: Item[]; movimento: { inicio: Pose | null; fim: Pose | null; duracao: number }; sol: SolEstado }
+interface Referencia { imagem: string; modo: 'lado' | 'sobre'; opacidade: number }
+interface Estado { referencia: Referencia | null; camera: CameraEstado; itens: Item[]; movimento: { inicio: Pose | null; fim: Pose | null; duracao: number }; sol: SolEstado }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const CAMADA_SET = 1;
@@ -49,6 +50,7 @@ function mostrarDia() {
 let proximoId = 1;
 const hoje = new Date();
 const estado: Estado = {
+  referencia: null,
   camera: { x: 0, z: 5, altura: 1.45, pan: 0, tilt: -5, roll: 0, focal: 35, sensor: 'alexa35', lente: 'livre', proporcao: '2.39:1' },
   itens: [],
   movimento: { inicio: null, fim: null, duracao: 4 },
@@ -706,7 +708,7 @@ $('baixarPlantaPng').addEventListener('click', () => {
 });
 
 function salvarLocal() {
-  const cenaSalva = { camera: estado.camera, itens: estado.itens, movimento: estado.movimento, sol: estado.sol };
+  const cenaSalva = { camera: estado.camera, itens: estado.itens, movimento: estado.movimento, sol: estado.sol, referencia: estado.referencia };
   const uid = obterProjeto().extras?.uid;
   clearTimeout((salvarLocal as any)._t);
   (salvarLocal as any)._t = setTimeout(() => {
@@ -724,6 +726,8 @@ function carregar(dados: any) {
   estado.itens = itens;
   if (dados.movimento) estado.movimento = dados.movimento;
   if (dados.sol) Object.assign(estado.sol, dados.sol);
+  const ref = dados.referencia;
+  estado.referencia = imagem(ref?.imagem) ? { imagem: ref.imagem, modo: ref.modo === 'sobre' ? 'sobre' : 'lado', opacidade: Math.max(10, Math.min(90, +ref.opacidade || 50)) } : null;
   proximoId = Math.max(0, ...estado.itens.map((i) => i.id)) + 1;
   selecionado = null;
   if (Array.isArray(dados.planos) && dados.planos.length && !obterProjeto().planos.length) {
@@ -760,6 +764,38 @@ function redimensionar() {
 }
 new ResizeObserver(() => redimensionar()).observe($('vCam'));
 new ResizeObserver(() => redimensionar()).observe($('vSet'));
+function mostrarReferencia() {
+  const r = estado.referencia, lado = r?.modo === 'lado', fonte = r ? imagem(r.imagem) : '';
+  $('vistas').classList.toggle('comRef', !!lado);
+  $('vRef').hidden = !lado;
+  $<HTMLImageElement>('refSobre').hidden = !r || lado;
+  for (const im of [$('vRef').firstElementChild as HTMLImageElement, $<HTMLImageElement>('refSobre')]) {
+    if (fonte) im.src = fonte; else im.removeAttribute('src');
+    im.alt = r ? t('refTitulo') : '';
+  }
+  $('refCampos').hidden = $('refRemover').hidden = !r;
+  if (!r) return;
+  $('refSobre').style.opacity = String(r.opacidade / 100);
+  $<HTMLSelectElement>('refModo').value = r.modo;
+  $<HTMLInputElement>('refOpacidade').value = String(r.opacidade);
+  $('oRefOpacidade').textContent = r.opacidade + '%';
+  $('refOpacidadeCampo').hidden = lado;
+}
+$('refEscolher').addEventListener('click', () => $('refArquivo').click());
+$('refArquivo').addEventListener('change', async (e) => {
+  const campo = e.target as HTMLInputElement, f = campo.files?.[0];
+  campo.value = '';
+  if (!f) return;
+  try {
+    const im = await createImageBitmap(f);
+    estado.referencia = { modo: 'lado', opacidade: 50, ...estado.referencia, imagem: miniatura(im, im.width, im.height, 960) };
+    mostrarReferencia(); salvarLocal();
+  } catch { avisar(t('refRuim')); }
+});
+$('refRemover').addEventListener('click', () => { estado.referencia = null; mostrarReferencia(); salvarLocal(); });
+$('refModo').addEventListener('change', (e) => { estado.referencia!.modo = (e.target as HTMLSelectElement).value as Referencia['modo']; mostrarReferencia(); salvarLocal(); });
+$('refOpacidade').addEventListener('input', (e) => { estado.referencia!.opacidade = +(e.target as HTMLInputElement).value; mostrarReferencia(); salvarLocal(); });
+
 $('trocarVistas').addEventListener('click', () => $('vistas').classList.toggle('trocada'));
 document.querySelectorAll<HTMLElement>('[data-painel]').forEach((b, _, todos) => b.addEventListener('click', () => {
   const abrir = b.getAttribute('aria-expanded') !== 'true';
@@ -768,7 +804,7 @@ document.querySelectorAll<HTMLElement>('[data-painel]').forEach((b, _, todos) =>
 
 await carregarAtores('atores.bin').catch(() => avisar(t('semAtores'), 8000));
 
-const INICIAL = structuredClone({ camera: estado.camera, movimento: estado.movimento, sol: estado.sol });
+const INICIAL = structuredClone({ referencia: null, camera: estado.camera, movimento: estado.movimento, sol: estado.sol });
 let salvo: any = null;
 try { salvo = (obterProjeto().extras?.previs as any) ?? JSON.parse(localStorage.getItem('previs3d.v2') ?? localStorage.getItem('previs3d.v1') ?? 'null'); } catch { salvo = null; }
 preencherSelects();
@@ -785,9 +821,10 @@ aoMudarProjeto((p) => {
   clearTimeout((salvarLocal as any)._t);
   Object.assign(estado, structuredClone(INICIAL));
   if (!carregar(structuredClone(p.extras?.previs))) { estado.itens = []; cenaExemplo(); clearTimeout((salvarLocal as any)._t); }
-  reconstruirCena(); sincronizarControles(); atualizarCamera(); desenharTrajeto();
+  reconstruirCena(); sincronizarControles(); atualizarCamera(); desenharTrajeto(); mostrarReferencia();
 });
 desenharStoryboard(obterProjeto());
+mostrarReferencia();
 redimensionar();
 const laco = () => { rSet.render(cena, camSet); rCam.render(cena, camFilme); requestAnimationFrame(laco); };
 laco();
