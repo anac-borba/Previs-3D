@@ -1,5 +1,5 @@
 html,body{height:100%}
-main.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;height:calc(100% - 58px);min-width:0}
+main.app{display:grid;grid-template-rows:auto minmax(300px,1fr) auto auto auto auto;height:calc(100% - 58px);min-width:0}
 .leituras{display:flex;gap:26px;padding:4px 28px 12px;min-width:0}
 .leitura{flex:1 1 0;min-width:88px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
 .leitura.larga{flex-grow:1.5}
@@ -10,24 +10,26 @@ main.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;heigh
 .vistas{position:relative;min-height:0;background:#000;overflow:hidden}
 .vista{position:absolute;overflow:hidden;background:#000}
 .vista canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#vCam,.trocada #vSet{inset:0;z-index:0}
+#vCam,.trocada #vSet{inset:0;width:auto;max-width:none;height:auto;aspect-ratio:auto;outline:0;z-index:0}
 #vSet,.trocada #vCam{inset:20px 28px auto auto;width:clamp(230px,22vw,330px);height:auto;aspect-ratio:14/9;z-index:1;outline:1px solid rgba(255,255,255,.4)}
 #vRef{position:absolute;inset:0 50% 0 0;display:flex;align-items:center;justify-content:center;padding-right:2px;background:#000}
 #vRef[hidden]{display:none}
 #vRef img{max-width:100%;max-height:100%;object-fit:contain}
-.comRef #vCam,.comRef.trocada #vSet{left:50%}
+.comRef:not(.trocada) #vCam{left:50%}
+.trocada #vRef{display:none}
 @media(min-width:1081px){.comRef:not(.trocada) #vSet{inset:16px 20px auto auto;width:auto;aspect-ratio:auto;outline:0;background:none;overflow:visible}.comRef:not(.trocada) #cSet{display:none}.comRef:not(.trocada) #trocarVistas{position:static}}
 #refSobre{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cSet{touch-action:none;cursor:grab}
 #trocarVistas{position:absolute;right:8px;bottom:8px;color:#fff;background:rgba(0,0,0,.72);border-color:rgba(255,255,255,.5)}
 #trocarVistas:hover{background:#000;border-color:#fff}
-.trocada #trocarVistas{left:28px;right:auto;bottom:20px}
+.trocada #trocarVistas{right:28px;bottom:20px}
 #quadro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 #janela{position:relative;box-shadow:0 0 0 9999px #000}
 #janela .terco{position:absolute;inset:0;background:linear-gradient(to right,transparent 33.27%,rgba(255,255,255,.14) 33.3%,transparent 33.42%,transparent 66.57%,rgba(255,255,255,.14) 66.6%,transparent 66.72%),linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.14) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.14) 66.6%,transparent 66.8%)}
-#hud{position:absolute;left:28px;right:28px;bottom:16px;display:flex;flex-wrap:wrap;gap:4px 24px;color:#f2f2f2;pointer-events:none;text-shadow:0 0 6px #000,0 0 2px #000}
+#hud{display:flex;flex-wrap:wrap;gap:2px 28px;padding:10px 28px 4px;min-height:34px}
 #hud b{font-weight:650}
-.trocada #hud{display:none}
+#sem3d{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;margin:0;padding:28px;background:#000;color:#f2f2f2;text-align:center}
+#sem3d[hidden]{display:none}
 .painel{position:absolute;z-index:3;left:0;top:0;bottom:0;width:360px;max-width:100%;overflow:auto;padding:20px 28px 24px;background:color-mix(in srgb,var(--fundo) 93%,transparent)}
 .campo{display:grid;grid-template-columns:104px minmax(0,1fr) 58px;align-items:center;gap:10px;margin:8px 0}
 .campo label{color:var(--suave)}
@@ -63,4 +65,4 @@ input[type=color].largura-total{width:100%;height:28px;background:none;border:0;
 .cartao b{display:block;font-weight:600;padding-right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartao small{display:block;color:var(--suave);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartao .x{position:absolute;right:0;top:4px;border:0;padding:0 4px;color:var(--suave);background:none;font-size:18px;line-height:22px}
-@media (max-width:1080px){main.app{height:auto}.leituras{overflow-x:auto;padding-inline:18px}.leitura{flex:none;width:112px}.leitura.larga{width:170px}.vistas{height:min(68vh,620px)}.barra,#storyboard,#ordem{padding-inline:18px}.painel{padding-inline:18px}#hud{left:18px;right:18px}#vSet,.trocada #vCam{inset:12px 12px auto auto;width:44vw;max-width:300px}.saidas{padding-bottom:12px}}
+@media (max-width:1080px){main.app{height:auto}.leituras{overflow-x:auto;padding-inline:18px}.leitura{flex:none;width:112px}.leitura.larga{width:170px}.vistas{height:min(68vh,620px)}.vistas.comRef{height:min(68vh,420px)}.barra,#storyboard,#ordem{padding-inline:18px}.painel{padding-inline:18px}#hud{padding-inline:18px}#vSet,.trocada #vCam{inset:12px 12px auto auto;width:44vw;max-width:300px}.saidas{padding-bottom:12px}}

@@ -23,8 +23,9 @@
     <div class="leitura"><label for="roll" data-t="roll"></label><output id="oRoll"></output><input type="range" id="roll" min="-30" max="30" step="1" value="0"></div>
   </div>
   <div class="vistas" id="vistas">
+    <p id="sem3d" role="alert" data-t="sem3d" hidden></p>
     <div id="vRef" hidden><img alt=""></div>
-    <div class="vista" id="vCam"><canvas id="cCam"></canvas><div id="quadro"><div id="janela"><img id="refSobre" alt="" hidden><div class="terco"></div></div></div><div id="hud"></div></div>
+    <div class="vista" id="vCam"><canvas id="cCam"></canvas><div id="quadro"><div id="janela"><img id="refSobre" alt="" hidden><div class="terco"></div></div></div></div>
     <div class="vista" id="vSet"><canvas id="cSet"></canvas><button type="button" class="pequeno" id="trocarVistas" data-t="trocarVistas"></button></div>
     <section class="painel" id="painel-cena" hidden>
       <div class="botoes"><button data-add="ator" data-t="addAtor"></button><button data-add="objeto" data-t="addObjeto"></button><button data-add="luz" data-t="addLuz"></button></div>
@@ -68,6 +69,7 @@
     <p class="dica" id="estadoMov"></p>
     </section>
   </div>
+  <div id="hud"></div>
   <div class="barra">
     <div class="abas">
       <button type="button" data-painel="cena" aria-expanded="false" aria-controls="painel-cena" data-t="cenaTitulo"></button>

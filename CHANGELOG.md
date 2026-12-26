@@ -4,6 +4,9 @@ Todas as versões do projeto, da mais nova para a mais antiga.
 
 ## Próxima versão
 
+- Correção: os dados do plano passavam por cima da imagem e saíam do quadro. Agora ficam em uma linha embaixo dela.
+- Correção: “Trocar vistas” deixava o set preso no tamanho da miniatura, atrás da câmera.
+- Correção: em navegador sem suporte a 3D, a tela ficava preta. Agora há um aviso, e o resto da ferramenta continua funcionando.
 - A cena de exemplo agora é o laboratório de *Metrópolis* (1927), com a foto de cena ao lado do set.
 - Quadro de referência: uma imagem de filme ao lado do set, ou por cima dele, para ajustar a câmera. Novas formas: cilindro deitado e esfera suspensa, também no add-on do Blender. Nova proporção de tela: 1,37:1.
 - Add-on do Blender 2.5.0: os atores chegam com o corpo, a pose, a roupa e a pele da Previs, no lugar dos cilindros, e a mesa, a cadeira e a luminária chegam com a forma certa.

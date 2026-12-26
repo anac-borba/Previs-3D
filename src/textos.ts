@@ -59,6 +59,7 @@ export const TEXTOS: Dicionario = {
   addAtor: { pt: '+ Ator', en: '+ Actor' },
   addObjeto: { pt: '+ Objeto', en: '+ Prop' },
   blender: { pt: 'Add-on do Blender', en: 'Blender add-on' },
+  sem3d: { pt: 'Este navegador está sem suporte a 3D (WebGL), e o set não aparece. Ative a aceleração gráfica nas configurações ou abra a Previs em outro navegador.', en: 'This browser has no 3D support (WebGL), so the set cannot be shown. Turn on graphics acceleration in the settings or open Previs in another browser.' },
   semAtores: { pt: 'Os atores não carregaram. Confira a conexão e recarregue a página.', en: 'The actors did not load. Check your connection and reload the page.' },
   trocarVistas: { pt: 'Trocar vistas', en: 'Swap views' },
   pose: { pt: 'Pose', en: 'Pose' }, 'pose-pe': { pt: 'Em pé', en: 'Standing' }, 'pose-sentado': { pt: 'Sentado', en: 'Sitting' }, 'pose-andando': { pt: 'Andando', en: 'Walking' },

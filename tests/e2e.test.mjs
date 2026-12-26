@@ -118,6 +118,10 @@ test('quadro de referência: aparece ao lado, vai para cima do set, fica salvo e
     await p.waitForSelector('#vRef:not([hidden])');
     const [ref, cam] = await Promise.all(['#vRef', '#vCam'].map((s) => p.locator(s).boundingBox()));
     assert.ok(ref.x + ref.width <= cam.x + 1);
+    await p.click('#trocarVistas');
+    const [set, camera] = await Promise.all(['#vSet', '#vCam'].map((s) => p.locator(s).boundingBox()));
+    assert.ok(set.width > 1300 && camera.width < 340 && camera.x > set.x, JSON.stringify({ set, camera }));
+    await p.click('#trocarVistas');
     await p.selectOption('#refModo', 'sobre');
     assert.ok(await p.isHidden('#vRef') && await p.isVisible('#refSobre'));
     await p.waitForFunction(() => JSON.parse(localStorage.getItem('lumiere:projeto') ?? '{}').extras?.previs?.referencia?.modo === 'sobre');
@@ -126,6 +130,22 @@ test('quadro de referência: aparece ao lado, vai para cima do set, fica salvo e
     await p.click('[data-painel=referencia]');
     await p.click('#refRemover');
     assert.ok(await p.isHidden('#refSobre'));
+    assert.deepEqual(erros, []);
+  } finally { await b.close(); servidor.close(); }
+});
+
+test('sem suporte a 3D, a Previs avisa e o resto continua funcionando', { timeout: 60000 }, async () => {
+  const servidor = await servir('site');
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--disable-gpu', '--disable-3d-apis'] });
+  try {
+    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1190, height: 600 } }), erros = [];
+    p.on('pageerror', (e) => erros.push(e.message));
+    await p.goto(`http://localhost:${servidor.address().port}/`);
+    await p.waitForSelector('html[data-pronto]');
+    assert.match(await p.textContent('#sem3d:not([hidden])'), /sem suporte a 3D/);
+    assert.match(await p.textContent('#hud'), /HFOV/);
+    const [hud, vistas] = await Promise.all(['#hud', '#vistas'].map((s) => p.locator(s).boundingBox()));
+    assert.ok(hud.y >= vistas.y + vistas.height - 1);
     assert.deepEqual(erros, []);
   } finally { await b.close(); servidor.close(); }
 });

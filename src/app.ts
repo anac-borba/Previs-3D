@@ -102,7 +102,12 @@ bussola.traverse((o: any) => o.layers.set(CAMADA_SET));
 cena.add(bussola);
 
 function criarRenderer(canvas: HTMLCanvasElement) {
-  const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  const contexto = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true, alpha: false }) ?? canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: false });
+  if (!contexto) {
+    $('sem3d').hidden = false;
+    return { render() {}, setSize() {} };
+  }
+  const r = new THREE.WebGLRenderer({ canvas, context: contexto as WebGLRenderingContext, antialias: true, preserveDrawingBuffer: true });
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFSoftShadowMap;
