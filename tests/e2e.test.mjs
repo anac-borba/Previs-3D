@@ -149,3 +149,47 @@ test('sem suporte a 3D, a Previs avisa e o resto continua funcionando', { timeou
     assert.deepEqual(erros, []);
   } finally { await b.close(); servidor.close(); }
 });
+
+test('réguas da câmera: arrastar, soltar com impulso, limite, toque, teclado e lente fixa', { timeout: 180000 }, async () => {
+  const servidor = await servir('site');
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--disable-gpu', '--disable-3d-apis'] });
+  try {
+    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1300, height: 700 } }), erros = [];
+    p.on('pageerror', (e) => erros.push(e.message));
+    await p.goto(`http://localhost:${servidor.address().port}/`);
+    await p.waitForSelector('html[data-pronto]');
+    const valor = (id) => p.evaluate((i) => +document.getElementById(i).value, id);
+    const arrastar = async (id, dx, { passos = 10, parar = true } = {}) => {
+      const r = await p.locator(`.regua:has(#${id})`).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      await p.mouse.move(x, y); await p.mouse.down();
+      await p.mouse.move(x + dx, y, { steps: passos });
+      if (parar) await p.waitForTimeout(120);
+      const preso = await valor(id);
+      await p.mouse.up();
+      return preso;
+    };
+    const parado = async (id) => { let v = await valor(id); for (;;) { await p.waitForTimeout(250); const n = await valor(id); if (n === v) return n; v = n; } };
+
+    await arrastar('roll', -80);
+    assert.ok(Math.abs(await parado('roll') - 10) <= 1, `rolagem ${await valor('roll')}`);
+    assert.equal(await p.textContent('#oRoll'), `${await valor('roll')}°`);
+
+    const aoSoltar = await arrastar('pan', -60, { passos: 4, parar: false });
+    assert.ok(await parado('pan') > aoSoltar, 'o impulso continua o giro');
+
+    await arrastar('roll', 700);
+    assert.equal(await parado('roll'), -30);
+
+    const r = await p.locator('.regua:has(#tilt)').boundingBox();
+    await p.mouse.click(r.x + r.width / 2 + 20, r.y + r.height / 2);
+    assert.ok(Math.abs(await parado('tilt') + 8) <= 1, `inclinação ${await valor('tilt')}`);
+    await p.keyboard.press('ArrowRight');
+    assert.ok(Math.abs(await parado('tilt') + 7) <= 1);
+
+    await p.selectOption('#lente', 'cne');
+    await arrastar('focal', -90);
+    assert.ok([14, 20, 24, 35, 50, 85, 135].includes(await parado('focal')) && await valor('focal') > 35);
+    assert.equal(await p.textContent('#oFocal'), `${await valor('focal')} mm`);
+    assert.deepEqual(erros, []);
+  } finally { await b.close(); servidor.close(); }
+});

@@ -4,6 +4,7 @@ Todas as versões do projeto, da mais nova para a mais antiga.
 
 ## Próxima versão
 
+- Os controles da câmera viraram réguas que giram como o anel de uma lente, com inércia, limite e parada suave. A focal usa escala de lente, e, com lente fixa, a régua mostra só as focais da série. Teclado e leitor de tela continuam funcionando.
 - Correção: os dados do plano passavam por cima da imagem e saíam do quadro. Agora ficam em uma linha embaixo dela.
 - Correção: “Trocar vistas” deixava o set preso no tamanho da miniatura, atrás da câmera.
 - Correção: em navegador sem suporte a 3D, a tela ficava preta. Agora há um aviso, e o resto da ferramenta continua funcionando.

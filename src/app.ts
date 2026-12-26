@@ -6,6 +6,7 @@ import { shootingOrder, toOtio } from 'cor-cinema';
 import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEuropeu, hhmm } from './sol';
 import { gerarPdf, dataUrlParaBytes } from './pdf';
 import { alturaDaCabeca, carregarAtores, corpoDe, criarAtor, criarObjeto, poseDe, CORPOS, FORMAS, PELE, POSES, type Corpo, type Forma, type PoseAtor } from './figuras';
+import { criarRegua, focal, linear } from './regua';
 import { TEXTOS } from './textos';
 
 import * as THREE_ from 'three';
@@ -373,6 +374,13 @@ const CONTROLES: [keyof CameraEstado, string, (v: number) => string][] = [
   ['tilt', 'oTilt', (v) => v + '°'],
   ['roll', 'oRoll', (v) => v + '°'],
 ];
+const REGUAS = [
+  criarRegua($<HTMLInputElement>('focal'), focal(() => serie().focais)),
+  criarRegua($<HTMLInputElement>('altura'), linear(0.2, 6, 0.1, 0.5, 90)),
+  criarRegua($<HTMLInputElement>('pan'), linear(-180, 180, 5, 45, 2.4)),
+  criarRegua($<HTMLInputElement>('tilt'), linear(-60, 60, 2, 10, 5)),
+  criarRegua($<HTMLInputElement>('roll'), linear(-30, 30, 1, 5, 8)),
+];
 
 function preencherSelects() {
   const camSel = $<HTMLSelectElement>('sensor');
@@ -385,6 +393,7 @@ function preencherSelects() {
 
 function sincronizarControles() {
   CONTROLES.forEach(([id, saida, f]) => { $<HTMLInputElement>(id).value = String(estado.camera[id]); $(saida).textContent = f(estado.camera[id] as number); });
+  REGUAS.forEach((r) => r.sincronizar());
   $<HTMLSelectElement>('sensor').value = estado.camera.sensor;
   $<HTMLSelectElement>('lente').value = estado.camera.lente;
   $<HTMLSelectElement>('proporcao').value = estado.camera.proporcao;
