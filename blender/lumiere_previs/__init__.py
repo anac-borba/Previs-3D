@@ -1,7 +1,7 @@
 bl_info = {
     "name": "Lumière Previs",
     "author": "Ana Clara Alcântara",
-    "version": (2, 4, 0),
+    "version": (2, 5, 0),
     "blender": (3, 6, 0),
     "location": "Arquivo > Importar > Projeto Lumière (.lumiere)",
     "description": "Importa a cena da Previs 3D do Projeto Lumière: câmeras de cada plano com lente e sensor, movimentos, atores, objetos e a planta de luz",
@@ -11,6 +11,9 @@ bl_info = {
 
 import json
 import math
+import struct
+from array import array
+from pathlib import Path
 
 import bpy
 from bpy.props import BoolProperty, FloatProperty, StringProperty
@@ -65,44 +68,133 @@ def mirar(obj, alvo):
         obj.rotation_euler = direcao.to_track_quat('-Z', 'Y').to_euler()
 
 
+CORES_ATOR = {'calca': '#2b2f36', 'sapato': '#171718', 'cabelo': '#1c1512', 'cabelo2': '#1c1512', 'olho': '#c4beb7', 'iris': '#1d1613'}
+PELE = {'feminino': '#b07d63', 'masculino': '#9a6c52'}
+POSES = ('pe', 'sentado', 'andando')
+modelos = {}
+
+
+def linear(cor):
+    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in cor)
+
+
+def material_hex(nome, cor, rugosidade=0.7):
+    m = material(nome, linear(hex_para_rgb(cor)))
+    bsdf = m.node_tree.nodes.get('Principled BSDF')
+    if bsdf:
+        bsdf.inputs['Roughness'].default_value = rugosidade
+    return m
+
+
+def carregar_modelos():
+    if modelos:
+        return modelos
+    dados = (Path(__file__).parent / 'atores.bin').read_bytes()
+    n = struct.unpack_from('<I', dados)[0]
+    base = 4 + n
+    for nome, m in json.loads(dados[4:base]).items():
+        vertices, faces, partes = [], [], []
+        for parte, (pv, nv, pf, nf) in m['partes'].items():
+            v = array('h', dados[base + pv:base + pv + nv * 2])
+            t = array('H', dados[base + pf:base + pf + nf * 2])
+            inicio = len(vertices)
+            vertices += [(v[k] / 20000, -v[k + 2] / 20000, v[k + 1] / 20000) for k in range(0, nv, 3)]
+            faces += [(t[k] + inicio, t[k + 1] + inicio, t[k + 2] + inicio) for k in range(0, nf, 3)]
+            partes += [parte] * (nf // 3)
+        modelos[nome] = {'topo': m['topo'], 'vertices': vertices, 'faces': faces, 'partes': partes}
+    return modelos
+
+
 def criar_ator(item, colecao):
-    altura = item.get('altura', 1.7)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.2, depth=altura - 0.25, location=(0, 0, (altura - 0.25) / 2))
-    corpo = bpy.context.active_object
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, location=(0, 0.04, altura - 0.12))
-    cabeca = bpy.context.active_object
-    nariz = bpy.data.objects.new(f"{item.get('nome', 'Ator')} · frente", None)
-    nariz.empty_display_type = 'SINGLE_ARROW'
-    nariz.empty_display_size = 0.35
-    nariz.location = (0, 0, altura - 0.12)
-    nariz.rotation_euler = (math.radians(-90), 0, 0)
-    for o in (corpo, cabeca):
-        o.data.materials.append(material(f"Lumière · {item.get('nome', 'Ator')}", hex_para_rgb(item.get('cor', '#c9a27a'))))
-    raiz = bpy.data.objects.new(item.get('nome', 'Ator'), None)
-    raiz.empty_display_type = 'PLAIN_AXES'
-    for o in (corpo, cabeca, nariz):
-        for c in o.users_collection:
-            c.objects.unlink(o)
-        colecao.objects.link(o)
-        o.parent = raiz
-    colecao.objects.link(raiz)
-    raiz.location = para_blender(item['x'], 0, item['z'])
-    raiz.rotation_euler = (0, 0, math.radians(item.get('rot', 0)))
-    return raiz
+    nome, altura = item.get('nome', 'Ator'), item.get('altura', 1.7)
+    corpo = item.get('corpo') if item.get('corpo') in PELE else 'masculino' if altura >= 1.74 else 'feminino'
+    pose = item.get('pose') if item.get('pose') in POSES else 'pe'
+    modelo = carregar_modelos()[f'{corpo}-{pose}']
+    malha = bpy.data.meshes.new(nome)
+    malha.from_pydata(modelo['vertices'], [], modelo['faces'])
+    indices = {}
+    for parte in dict.fromkeys(modelo['partes']):
+        cor = item.get('cor', '#c9a27a') if parte == 'camisa' else item.get('pele', PELE[corpo]) if parte == 'pele' else CORES_ATOR[parte]
+        proprio = f'Lumière · {nome} · {parte}' if parte in ('camisa', 'pele') else f'Lumière · {parte}'
+        indices[parte] = len(malha.materials)
+        malha.materials.append(material_hex(proprio, cor, 0.6 if parte == 'pele' else 0.85))
+    malha.polygons.foreach_set('material_index', [indices[p] for p in modelo['partes']])
+    malha.polygons.foreach_set('use_smooth', [True] * len(malha.polygons))
+    malha.update()
+    o = bpy.data.objects.new(nome, malha)
+    colecao.objects.link(o)
+    o.scale = (altura / (1 if pose == 'sentado' else modelo['topo']),) * 3
+    o.location = para_blender(item['x'], 0, item['z'])
+    o.rotation_euler = (0, 0, math.radians(item.get('rot', 0)))
+    o['lumiere_pose'] = pose
+    return o
+
+
+class Malha:
+    def __init__(self):
+        self.vertices, self.faces, self.materiais, self.suaves = [], [], [], []
+
+    def juntar(self, vertices, faces, material_=0, suave=False):
+        inicio = len(self.vertices)
+        self.vertices += vertices
+        self.faces += [tuple(k + inicio for k in f) for f in faces]
+        self.materiais += [material_] * len(faces)
+        self.suaves += [suave] * len(faces)
+
+    def caixa(self, w, d, h, x, y, z):
+        v = [(x + a * w / 2, y + b * d / 2, z + c * h / 2) for c in (-1, 1) for b in (-1, 1) for a in (-1, 1)]
+        self.juntar(v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)])
+
+    def pes(self, w, d, espessura, topo):
+        for a in (-1, 1):
+            for b in (-1, 1):
+                self.caixa(espessura, espessura, topo, a * (w / 2 - espessura), b * (d / 2 - espessura), topo / 2)
+
+    def torno(self, perfil, x, y, z, material_, lados=32):
+        v = [(x + r * math.cos(2 * math.pi * k / lados), y + r * math.sin(2 * math.pi * k / lados), z + h) for r, h in perfil for k in range(lados)]
+        f = [(i * lados + k, i * lados + (k + 1) % lados, (i + 1) * lados + (k + 1) % lados, (i + 1) * lados + k) for i in range(len(perfil) - 1) for k in range(lados)]
+        self.juntar(v, f, material_, True)
 
 
 def criar_objeto(item, colecao):
     w, d, h = item.get('largura', 1), item.get('profundidade', 1), item.get('altura', 1)
-    bpy.ops.mesh.primitive_cube_add(size=1)
-    o = bpy.context.active_object
-    for c in o.users_collection:
-        c.objects.unlink(o)
+    nome, forma = item.get('nome', 'Objeto'), item.get('forma', 'caixa')
+    m, extras = Malha(), []
+    if forma in ('mesa', 'mesaPosta'):
+        m.caixa(w, d, 0.05, 0, 0, h - 0.025)
+        m.pes(w, d, 0.06, h - 0.05)
+        if forma == 'mesaPosta':
+            extras = [material_hex('Lumière · louça', '#e4e0d8', 0.35), material_hex('Lumière · vidro', '#cfd6d6', 0.1)]
+            bsdf = extras[1].node_tree.nodes.get('Principled BSDF')
+            if bsdf:
+                bsdf.inputs['Transmission Weight' if 'Transmission Weight' in bsdf.inputs else 'Transmission'].default_value = 1
+            for s in (-1, 1):
+                m.torno([(0, 0), (0.08, 0), (0.12, 0.018), (0, 0.018)], s * (w / 2 - 0.3), 0, h, 1)
+                m.torno([(0.03, 0), (0.03, 0.004), (0.004, 0.008), (0.004, 0.08), (0.03, 0.1), (0.036, 0.14), (0.03, 0.18)], s * (w / 2 - 0.43), d * 0.22, h, 2)
+    elif forma == 'cadeira':
+        assento = h * 0.485
+        m.caixa(w, d, 0.045, 0, 0, assento)
+        m.pes(w, d, 0.035, assento)
+        m.caixa(w, 0.035, h - assento, 0, -(d / 2 - 0.018), assento + (h - assento) / 2)
+    elif forma == 'luminaria':
+        m.torno([(w / 2, -w * 0.21), (0.004, w * 0.21), (0.004, 3)], 0, 0, h, 0)
+        extras = [material_hex('Lumière · lâmpada', '#ffe3bd')]
+        raio = w * 0.12
+        m.torno([(raio * math.sin(math.pi * k / 10), -w * 0.1 - raio * math.cos(math.pi * k / 10)) for k in range(11)], 0, 0, h, 1)
+    else:
+        m.caixa(w, d, h, 0, 0, h / 2)
+    malha = bpy.data.meshes.new(nome)
+    malha.from_pydata(m.vertices, [], m.faces)
+    malha.materials.append(material_hex(f'Lumière · {nome}', item.get('cor', '#8a8a8a')))
+    for extra in extras:
+        malha.materials.append(extra)
+    malha.polygons.foreach_set('material_index', m.materiais)
+    malha.polygons.foreach_set('use_smooth', m.suaves)
+    malha.update()
+    o = bpy.data.objects.new(nome, malha)
     colecao.objects.link(o)
-    o.name = item.get('nome', 'Objeto')
-    o.scale = (w, d, h)
-    o.location = para_blender(item['x'], h / 2, item['z'])
+    o.location = para_blender(item['x'], 0, item['z'])
     o.rotation_euler = (0, 0, math.radians(item.get('rot', 0)))
-    o.data.materials.append(material(f"Lumière · {o.name}", hex_para_rgb(item.get('cor', '#8a8a8a'))))
     return o
 
 

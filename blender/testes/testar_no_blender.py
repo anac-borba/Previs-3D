@@ -1,10 +1,15 @@
-import math, sys, os
+import json, math, sys, os
 from pathlib import Path
 import bpy
 
 aqui = Path(__file__).resolve().parent
 sys.path.insert(0, str(aqui.parent))
 import lumiere_previs as addon
+
+original = aqui.parent.parent / 'atores' / 'atores.bin'
+empacotado = aqui.parent / 'lumiere_previs' / 'atores.bin'
+if not empacotado.exists():
+    empacotado.write_bytes(original.read_bytes())
 
 addon.register()
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -40,6 +45,32 @@ cena.frame_set(cena.frame_end)
 conferir(abs(cams[1].data.lens - 100) < 1e-6, f'lente animada até 100 mm: {cams[1].data.lens}')
 conferir(abs(cams[1].location.x - 2) < 1e-6, 'movimento da câmera 2')
 conferir(cena.render.resolution_y == round(1920 / 1.85), 'proporção')
+
+itens = json.loads((aqui / 'projeto.lumiere').read_text(encoding='utf-8'))['extras']['previs']['itens']
+bpy.context.view_layer.update()
+def limites(o):
+    v = [o.matrix_world @ p.co for p in o.data.vertices]
+    return [(min(p[k] for p in v), max(p[k] for p in v)) for k in range(3)]
+for item in (i for i in itens if i['tipo'] == 'ator'):
+    o = cena.objects[item['nome']]
+    baixo, alto = limites(o)[2]
+    conferir(o.type == 'MESH' and len(o.data.polygons) > 10000, f"{item['nome']} deve ter corpo humano")
+    conferir(abs(baixo) < 0.01 and abs(alto - item['altura']) < 0.02, f"altura de {item['nome']}: {baixo} a {alto}")
+elenco = bpy.data.collections.new('Poses')
+cena.collection.children.link(elenco)
+for corpo in ('feminino', 'masculino'):
+    for pose in addon.POSES:
+        o = addon.criar_ator({'nome': f'{corpo}-{pose}', 'x': 2, 'z': 1, 'rot': 0, 'altura': 1.7, 'corpo': corpo, 'pose': pose}, elenco)
+        bpy.context.view_layer.update()
+        alto = limites(o)[2][1]
+        conferir(1.2 < alto < 1.45 if pose == 'sentado' else 1.66 < alto < 1.74, f'{corpo}-{pose}: {alto}')
+for forma, topo in (('caixa', 0.8), ('mesa', 0.8), ('mesaPosta', 0.98), ('cadeira', 0.8), ('luminaria', 3.8)):
+    o = addon.criar_objeto({'nome': forma, 'x': 1, 'z': 2, 'largura': 1, 'profundidade': 0.6, 'altura': 0.8, 'forma': forma}, elenco)
+    bpy.context.view_layer.update()
+    alto = limites(o)[2][1]
+    conferir(abs(alto - topo) < 0.01, f'{forma}: {alto}')
+for o in list(elenco.objects):
+    bpy.data.objects.remove(o)
 
 if os.environ.get('LUMIERE_RENDER'):
     cena.frame_set(1)

@@ -9,7 +9,7 @@ mkdirSync(SAIDA);
 const comum = { bundle: true, format: 'esm', target: 'es2022', minify: true, sourcemap: true, alias: { 'cor-cinema': './vendor/cor-cinema/index.ts' } };
 await build({ ...comum, entryPoints: ['src/app.ts'], outfile: `${SAIDA}/app.js` });
 writeFileSync(`${SAIDA}/app.css`, readFileSync('lumiere-ui/ui.css', 'utf8') + readFileSync('src/app.css', 'utf8'));
-writeFileSync(`${SAIDA}/lumiere-previs-blender.zip`, zipSync({ 'lumiere_previs/__init__.py': readFileSync('blender/lumiere_previs/__init__.py') }));
+writeFileSync(`${SAIDA}/lumiere-previs-blender.zip`, zipSync({ 'lumiere_previs/__init__.py': readFileSync('blender/lumiere_previs/__init__.py'), 'lumiere_previs/atores.bin': readFileSync('atores/atores.bin') }));
 for (const f of ['index.html', 'monitor.js', 'manifest.webmanifest', 'icone.svg']) if (existsSync(f)) cpSync(f, `${SAIDA}/${f}`, { recursive: true });
 cpSync('atores/atores.bin', `${SAIDA}/atores.bin`);
 cpSync('lumiere-ui/archivo.woff2', `${SAIDA}/archivo.woff2`);
