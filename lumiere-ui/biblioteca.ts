@@ -1,4 +1,5 @@
 import { novoId, type Projeto } from 'cor-cinema';
+import { sanear } from './sanear';
 
 const BANCO = 'lumiere', LOJA = 'projetos';
 let conexao: Promise<IDBDatabase | null> | null = null;
@@ -61,13 +62,14 @@ async function ler<T>(consulta: (loja: IDBObjectStore) => IDBRequest<T>): Promis
   });
 }
 
-export function buscarNaBiblioteca(uid: string): Promise<Projeto | null> {
-  return ler<Projeto>((loja) => loja.get(uid));
+export async function buscarNaBiblioteca(uid: string): Promise<Projeto | null> {
+  const p = await ler<Projeto>((loja) => loja.get(uid));
+  return p && sanear(p);
 }
 
 export async function listarBiblioteca(): Promise<Projeto[]> {
   const todos = (await ler<Projeto[]>((loja) => loja.getAll())) ?? [];
-  return todos.sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+  return todos.filter(Boolean).map(sanear).sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
 }
 
 export async function tirarDaBiblioteca(uid: string): Promise<boolean> {

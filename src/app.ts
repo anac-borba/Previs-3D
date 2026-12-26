@@ -609,7 +609,7 @@ $('salvarPlano').addEventListener('click', () => {
 });
 
 function legenda(p: Plano) {
-  const linhas = [`${p.focal} mm${p.lente ? ' · ' + p.lente : ''} · ${p.camera} · ${proporcaoTexto(p.proporcao)}`];
+  const linhas = [[p.focal ? `${p.focal} mm` : '', p.lente, p.camera, proporcaoTexto(p.proporcao)].filter(Boolean).join(' · ')];
   if (p.posicao && p.rotacao) linhas.push(`${t('altura').toLowerCase()} ${fmt(p.posicao[1], 2)} m · tilt ${p.rotacao[1]}° · pan ${p.rotacao[0]}°`);
   if (p.movimento) linhas.push(`${t('movimento')}: ${fmt(p.movimento.duracao, 1)} s`);
   if (p.luzes?.length) linhas.push(`${t('luz')}: ${[...new Set(p.luzes.map((x) => t('funcao-' + x.tipo).toLowerCase()))].join(', ')} · ${p.luzes[0].kelvin} K`);
@@ -675,7 +675,7 @@ function csv() {
   const { planos, ordem } = setups();
   const setupDe = (id: string) => ordem.find((s) => s.planos.includes(id))!.numero;
   const linhas = [[t('csvNum'), t('csvSetup'), t('csvEscala'), t('csvSujeito'), t('csvLente'), t('csvMov'), t('csvLuz'), t('csvNotas')]];
-  planos.forEach((pl, i) => linhas.push([String(i + 1), String(setupDe(pl.id)), nomePlano(pl.tipo ?? null), pl.sujeito ?? '', `${pl.focal} mm${pl.lente ? ' ' + pl.lente : ''}`, pl.movimento ? `${fmt(pl.movimento.duracao, 1)} s` : '', (pl.luzes ?? []).map((l) => `${t('funcao-' + l.tipo)} ${l.kelvin}K`).join('; '), pl.notas ?? '']));
+  planos.forEach((pl, i) => linhas.push([String(i + 1), String(setupDe(pl.id)), nomePlano(pl.tipo ?? null), pl.sujeito ?? '', [pl.focal ? `${pl.focal} mm` : '', pl.lente].filter(Boolean).join(' '), pl.movimento ? `${fmt(pl.movimento.duracao, 1)} s` : '', (pl.luzes ?? []).map((l) => `${t('funcao-' + l.tipo)} ${l.kelvin}K`).join('; '), pl.notas ?? '']));
   return '\ufeff' + linhas.map((l) => l.map((c) => (/[;",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(';')).join('\r\n');
 }
 

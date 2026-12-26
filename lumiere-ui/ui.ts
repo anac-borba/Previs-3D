@@ -1,5 +1,6 @@
-import { createProject, loadFromBrowser, saveToBrowser, parseProject, serializeProject, CHAVE_NAVEGADOR, type Projeto } from 'cor-cinema';
+import { createProject, saveToBrowser, serializeProject, CHAVE_NAVEGADOR, CHAVE_RECUPERAR, type Projeto } from 'cor-cinema';
 import { arquivar, buscarNaBiblioteca, comUid, prepararImportado, temConteudo, totalDeItens, uidDe } from './biblioteca';
+import { lerProjeto } from './sanear';
 
 export type Idioma = 'pt' | 'en';
 export type Dicionario = Record<string, { pt: string; en: string }>;
@@ -31,6 +32,8 @@ const COMUM: Dicionario = {
   aberto: { pt: 'Projeto aberto: {t}', en: 'Project opened: {t}' },
   salvo: { pt: 'Projeto salvo.', en: 'Project saved.' },
   ilegivel: { pt: 'O projeto salvo aqui não pôde ser aberto. Guardei uma cópia dele.', en: 'The project saved here could not be opened. I kept a copy of it.' },
+  consertado: { pt: 'Este projeto tinha dados com defeito. Consertei o que deu e guardei uma cópia do original neste navegador.', en: 'This project had damaged data. I fixed what I could and kept a copy of the original in this browser.' },
+  abertoConsertado: { pt: 'Projeto aberto: {t}. Alguns dados tinham defeito e foram consertados ou deixados de fora.', en: 'Project opened: {t}. Some data was damaged and was fixed or left out.' },
   modo: { pt: 'Alternar modo claro e escuro', en: 'Toggle light and dark mode' },
   idioma: { pt: 'Switch to English', en: 'Mudar para português' },
   confirmarNovo: { pt: 'Começar um projeto novo? O atual continua salvo só se você tiver baixado o arquivo.', en: 'Start a new project? The current one is kept only if you downloaded its file.' },
@@ -47,6 +50,19 @@ function guardado(chave: string): string | null {
 }
 function guardar(chave: string, valor: string) {
   try { localStorage.setItem(chave, valor); } catch { return; }
+}
+
+function lerSalvo(): { projeto: Projeto; consertado: boolean } | null {
+  const texto = guardado(CHAVE_NAVEGADOR);
+  if (!texto) return null;
+  try {
+    const lido = lerProjeto(texto);
+    if (lido.consertado) guardar(CHAVE_RECUPERAR, texto);
+    return lido;
+  } catch {
+    guardar(CHAVE_RECUPERAR, texto);
+    return null;
+  }
 }
 
 export function t(chave: string, vars: Record<string, string | number> = {}): string {
@@ -114,7 +130,7 @@ export function atualizarProjeto(p: Projeto) {
 
 async function sincronizar() {
   const [uid, data] = (guardado(CHAVE_ATUAL) ?? '').split('|');
-  const rapido = loadFromBrowser();
+  const rapido = lerSalvo()?.projeto;
   if (rapido && (!uid || (uidDe(rapido) === uid && rapido.atualizadoEm >= data))) {
     if (uidDe(rapido) === uidDe(projeto) && rapido.atualizadoEm === projeto.atualizadoEm) return;
     projeto = comUid(rapido);
@@ -201,7 +217,7 @@ function montarTopo(atual: FerramentaId, titulo: { pt: string; en: string }) {
     const f = arquivo.files?.[0];
     arquivo.value = '';
     if (!f) return;
-    try { const p = await prepararImportado(parseProject(await f.text())); await trocarProjeto(p); avisar(t('aberto', { t: p.titulo })); }
+    try { const lido = lerProjeto(await f.text()), p = await prepararImportado(lido.projeto); await trocarProjeto(p); avisar(t(lido.consertado ? 'abertoConsertado' : 'aberto', { t: p.titulo }), lido.consertado ? 7000 : undefined); }
     catch (e) { avisar((e as Error).message, 6000); }
   });
 }
@@ -240,9 +256,9 @@ export function iniciar(opcoes: { ferramenta: FerramentaId; titulo: { pt: string
   const salvo = guardado('lumiere:idioma');
   idioma = salvo === 'en' || salvo === 'pt' ? salvo : navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
   dic = { ...COMUM, ...opcoes.textos };
-  const rapido = loadFromBrowser();
+  const lido = lerSalvo(), rapido = lido?.projeto ?? null;
   projeto = comUid(rapido ?? createProject(t('semTitulo')));
-  if (rapido && !uidDe(rapido)) persistir(projeto);
+  if (rapido && (!uidDe(rapido) || lido?.consertado)) persistir(projeto);
   carregando = !rapido && !!guardado(CHAVE_ATUAL);
   const inicial = projeto, ilegivel = !rapido && !!guardado(CHAVE_NAVEGADOR);
   montarTopo(opcoes.ferramenta, opcoes.titulo);
@@ -250,6 +266,7 @@ export function iniciar(opcoes: { ferramenta: FerramentaId; titulo: { pt: string
   traduzirPagina();
   document.title = `${t('titulo-ferramenta')} · Projeto Lumière`;
   window.addEventListener('storage', (e) => { if (e.key === CHAVE_NAVEGADOR || e.key === CHAVE_ATUAL) void sincronizar(); });
+  if (lido?.consertado) avisar(t('consertado'), 8000);
   const avisarIlegivel = () => { if (ilegivel && projeto === inicial) avisar(t('ilegivel'), 8000); };
   if (carregando) setTimeout(() => void sincronizar().finally(() => { carregando = false; avisarIlegivel(); }));
   else avisarIlegivel();
