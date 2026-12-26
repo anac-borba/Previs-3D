@@ -41,6 +41,7 @@ test('regressão visual: a cena de exemplo vista pela câmera, com e sem a luz d
     };
     const atual = {};
     atual.camera = await medir('#cCam');
+    await p.click('[data-painel=sol]');
     await p.check('#solAtivo');
     await p.fill('#data', '2026-12-21'); await p.dispatchEvent('#data', 'input');
     await p.fill('#hora', '17:40'); await p.dispatchEvent('#hora', 'input');

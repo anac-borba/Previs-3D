@@ -2,6 +2,14 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
+## Próxima versão
+
+- Novo visual, inspirado no visor de uma câmera de cinema: a imagem ocupa a tela, e os dados técnicos ficam no topo. A fonte agora é a Archivo, servida pelo próprio site.
+- Atores com corpo humano no lugar dos cilindros: dois corpos, em pé, sentados ou andando, com cor de roupa e de pele. Vêm do MakeHuman (CC0), e `scripts/gerar-atores.py` refaz o arquivo.
+- Objetos novos: mesa, mesa posta, cadeira e luminária pendente. A cena de exemplo agora é um jantar.
+- A leitura do plano considera a altura da cabeça de quem está sentado.
+- Os quadros salvos no projeto têm 960 px de largura, em vez de 480.
+
 ## 2.5.0 — 2026-12-25
 
 - Vários projetos: cada projeto fica guardado no navegador, e a [central](https://anac-borba.github.io/Gerador-de-LUT/projetos.html) abre, duplica e exclui qualquer um deles. “Novo projeto” não apaga mais o anterior.

@@ -6,31 +6,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Previs 3D · Projeto Lumière</title>
 <meta name="description" content="Planejamento de planos em 3D com câmeras e lentes reais, luz do sol pela data e hora, movimento de câmera e storyboard em PDF.">
-<meta name="theme-color" content="#121315">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
-<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <main class="app">
-  <aside>
-    <h2 data-t="camera"></h2>
-    <div class="campo"><label for="sensor" data-t="cameraCorpo"></label><select id="sensor"></select></div>
-    <div class="campo"><label for="lente" data-t="lentes"></label><select id="lente"></select></div>
-    <div class="campo"><label for="proporcao" data-t="proporcao"></label><select id="proporcao"></select></div>
-    <div class="campo"><label for="focal" data-t="lente"></label><input type="range" id="focal" min="12" max="280" step="1" value="35"><output id="oFocal"></output></div>
-    <div class="campo"><label for="altura" data-t="altura"></label><input type="range" id="altura" min="0.2" max="6" step="0.05" value="1.6"><output id="oAltura"></output></div>
-    <div class="campo"><label for="pan" data-t="pan"></label><input type="range" id="pan" min="-180" max="180" step="1" value="0"><output id="oPan"></output></div>
-    <div class="campo"><label for="tilt" data-t="tilt"></label><input type="range" id="tilt" min="-60" max="60" step="1" value="-4"><output id="oTilt"></output></div>
-    <div class="campo"><label for="roll" data-t="roll"></label><input type="range" id="roll" min="-30" max="30" step="1" value="0"><output id="oRoll"></output></div>
-    <div class="botoes"><button id="mirar" data-t="mirar"></button><button class="primario" id="salvarPlano" data-t="salvarPlano"></button></div>
-
-    <h2 data-t="movimento"></h2>
-    <div class="botoes"><button id="marcarInicio" data-t="marcarInicio"></button><button id="marcarFim" data-t="marcarFim"></button><button id="tocar" data-t="tocar" disabled></button><button id="limparMov" data-t="limpar"></button></div>
-    <div class="campo"><label for="duracao" data-t="duracaoS"></label><input type="number" id="duracao" min="0.5" max="60" step="0.5" value="4"></div>
-    <p class="dica" id="estadoMov"></p>
-
-    <h2 data-t="sol"></h2>
+  <div class="leituras">
+    <div class="leitura larga"><label for="sensor" data-t="cameraCorpo"></label><select id="sensor"></select></div>
+    <div class="leitura larga"><label for="lente" data-t="lentes"></label><select id="lente"></select></div>
+    <div class="leitura"><label for="proporcao" data-t="proporcao"></label><select id="proporcao"></select></div>
+    <div class="leitura"><label for="focal" data-t="lente"></label><output id="oFocal"></output><input type="range" id="focal" min="12" max="280" step="1" value="35"></div>
+    <div class="leitura"><label for="altura" data-t="altura"></label><output id="oAltura"></output><input type="range" id="altura" min="0.2" max="6" step="0.05" value="1.6"></div>
+    <div class="leitura"><label for="pan" data-t="pan"></label><output id="oPan"></output><input type="range" id="pan" min="-180" max="180" step="1" value="0"></div>
+    <div class="leitura"><label for="tilt" data-t="tilt"></label><output id="oTilt"></output><input type="range" id="tilt" min="-60" max="60" step="1" value="-4"></div>
+    <div class="leitura"><label for="roll" data-t="roll"></label><output id="oRoll"></output><input type="range" id="roll" min="-30" max="30" step="1" value="0"></div>
+  </div>
+  <div class="vistas" id="vistas">
+    <div class="vista" id="vCam"><canvas id="cCam"></canvas><div id="quadro"><div id="janela"><div class="terco"></div></div></div><div id="hud"></div></div>
+    <div class="vista" id="vSet"><canvas id="cSet"></canvas><button type="button" class="pequeno" id="trocarVistas" data-t="trocarVistas"></button></div>
+    <section class="painel" id="painel-cena" hidden>
+      <div class="botoes"><button data-add="ator" data-t="addAtor"></button><button data-add="objeto" data-t="addObjeto"></button><button data-add="luz" data-t="addLuz"></button></div>
+      <ul id="lista"></ul>
+      <div id="props"></div>
+      <div class="botoes"><button id="mirar" data-t="mirar"></button><button id="remover" data-t="remover"></button></div>
+      <p class="dica" data-t="dicaTexto"></p>
+    </section>
+    <section class="painel" id="painel-luz" hidden>
+    <div class="campo"><label for="esquema" data-t="esquema"></label><select id="esquema"><option value="tresPontos" data-t="esq-tresPontos"></option><option value="rembrandt" data-t="esq-rembrandt"></option><option value="janela" data-t="esq-janela"></option><option value="pratico" data-t="esq-pratico"></option></select></div>
+    <div class="botoes"><button id="montarLuz" data-t="montarLuz"></button><button id="baixarPlanta" class="pequeno" data-t="baixarPlanta"></button><button id="baixarPlantaPng" class="pequeno">.png</button></div>
+    <p class="dica" data-t="plantaDica"></p>
+    </section>
+    <section class="painel" id="painel-sol" hidden>
     <label class="marca"><input type="checkbox" id="solAtivo"><span data-t="solAtivo"></span></label>
     <div id="solCampos" hidden>
       <div class="campo"><label for="lugar" data-t="lugar"></label><select id="lugar"></select></div>
@@ -45,31 +52,24 @@
       <p class="dica" id="diaSol"></p>
       <div class="campo"><label for="norte" data-t="norte"></label><input type="range" id="norte" min="-180" max="180" step="5" value="0"><output id="oNorte"></output></div>
     </div>
-
-    <h2 data-t="plantaDeLuz"></h2>
-    <div class="campo"><label for="esquema" data-t="esquema"></label><select id="esquema"><option value="tresPontos" data-t="esq-tresPontos"></option><option value="rembrandt" data-t="esq-rembrandt"></option><option value="janela" data-t="esq-janela"></option><option value="pratico" data-t="esq-pratico"></option></select></div>
-    <div class="botoes"><button id="montarLuz" data-t="montarLuz"></button><button id="baixarPlanta" class="pequeno" data-t="baixarPlanta"></button><button id="baixarPlantaPng" class="pequeno">.png</button></div>
-    <p class="dica" data-t="plantaDica"></p>
-
-    <h2 data-t="cenaTitulo"></h2>
-    <div class="botoes"><button data-add="ator" data-t="addAtor"></button><button data-add="objeto" data-t="addObjeto"></button><button data-add="luz" data-t="addLuz"></button><button id="remover" data-t="remover"></button></div>
-    <ul id="lista"></ul>
-    <div id="props"></div>
-    <h2 data-t="dicas"></h2>
-    <p class="dica" data-t="dicaTexto"></p>
-  </aside>
-  <section class="palco">
-    <div class="vistas">
-      <div class="vista" id="vSet"><canvas id="cSet"></canvas><div class="rotulo" data-t="set"></div></div>
-      <div class="vista" id="vCam"><canvas id="cCam"></canvas><div id="quadro"><div id="janela"><div class="terco"></div></div></div><div class="rotulo" data-t="camera"></div><div id="hud"></div></div>
+    </section>
+    <section class="painel" id="painel-movimento" hidden>
+    <div class="botoes"><button id="marcarInicio" data-t="marcarInicio"></button><button id="marcarFim" data-t="marcarFim"></button><button id="tocar" data-t="tocar" disabled></button><button id="limparMov" data-t="limpar"></button></div>
+    <div class="campo"><label for="duracao" data-t="duracaoS"></label><input type="number" id="duracao" min="0.5" max="60" step="0.5" value="4"></div>
+    <p class="dica" id="estadoMov"></p>
+    </section>
+  </div>
+  <div class="barra">
+    <div class="abas">
+      <button type="button" data-painel="cena" aria-expanded="false" aria-controls="painel-cena" data-t="cenaTitulo"></button>
+      <button type="button" data-painel="luz" aria-expanded="false" aria-controls="painel-luz" data-t="plantaDeLuz"></button>
+      <button type="button" data-painel="sol" aria-expanded="false" aria-controls="painel-sol" data-t="sol"></button>
+      <button type="button" data-painel="movimento" aria-expanded="false" aria-controls="painel-movimento" data-t="movimento"></button>
     </div>
-    <div>
-      <div class="barra-story"><span>Storyboard</span><button class="pequeno" id="verOrdem" disabled data-t="verOrdem"></button><button class="pequeno" id="exportarCsv" disabled data-t="exportarCsv"></button><button class="pequeno" id="exportarOtio" disabled title="OpenTimelineIO">.otio</button><button class="pequeno" id="exportarPdf" disabled data-t="exportarPdf"></button></div>
-      <div id="ordem" hidden></div>
-      <p class="dica blender"><a href="lumiere-previs-blender.zip" download data-t="blender"></a></p>
-      <div id="storyboard"></div>
-    </div>
-  </section>
+    <div class="saidas"><button class="pequeno" id="verOrdem" disabled data-t="verOrdem"></button><button class="pequeno" id="exportarCsv" disabled data-t="exportarCsv"></button><button class="pequeno" id="exportarOtio" disabled title="OpenTimelineIO">.otio</button><button class="pequeno" id="exportarPdf" disabled data-t="exportarPdf"></button><a class="botao pequeno" href="lumiere-previs-blender.zip" download data-t="blender"></a><button class="pequeno primario" id="salvarPlano" data-t="salvarPlano"></button></div>
+  </div>
+  <div id="ordem" hidden></div>
+  <div id="storyboard"></div>
 </main>
 <script src="monitor.js"></script>
 <script type="module" src="app.js"></script>

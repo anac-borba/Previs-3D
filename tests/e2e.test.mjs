@@ -27,14 +27,17 @@ test('troca câmera e lente, liga o sol, grava um movimento, salva planos e expo
     await p.selectOption('#lente', 'master-anamorphic');
     assert.match(await p.textContent('#hud'), /anamórfica 2x/);
     assert.equal(await p.inputValue('#proporcao'), '2.39:1');
+    await p.click('[data-painel=sol]');
     await p.check('#solAtivo');
     await p.fill('#hora', '17:45');
     await p.dispatchEvent('#hora', 'input');
-    assert.match(await p.textContent('#hud'), /☀/);
+    assert.match(await p.textContent('#hud'), /Sol -?\d/);
+    await p.click('[data-painel=movimento]');
     await p.click('#marcarInicio');
     await p.fill('#pan', '30'); await p.dispatchEvent('#pan', 'input');
     await p.click('#marcarFim');
     assert.ok(!(await p.isDisabled('#tocar')));
+    await p.click('[data-painel=luz]');
     await p.selectOption('#esquema', 'tresPontos');
     await p.click('#montarLuz');
     await p.waitForFunction(() => /Contraste \d/.test(document.querySelector('#hud').textContent));

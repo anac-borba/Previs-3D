@@ -5,13 +5,14 @@ import { ESQUEMAS, posicionar, razaoDeContraste, diagramaSvg, type Funcao } from
 import { shootingOrder, toOtio } from 'cor-cinema';
 import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEuropeu, hhmm } from './sol';
 import { gerarPdf, dataUrlParaBytes } from './pdf';
+import { alturaDaCabeca, carregarAtores, corpoDe, criarAtor, criarObjeto, poseDe, CORPOS, FORMAS, PELE, POSES, type Corpo, type Forma, type PoseAtor } from './figuras';
 import { TEXTOS } from './textos';
 
 import * as THREE_ from 'three';
 const THREE: any = THREE_;
 
 type Tipo = 'ator' | 'objeto' | 'luz';
-interface Item { id: number; tipo: Tipo; nome: string; x: number; z: number; rot: number; altura: number; cor?: string; largura?: number; profundidade?: number; kelvin?: number; intensidade?: number; abertura?: number; funcao?: Funcao; mira?: [number, number, number]; difusa?: boolean }
+interface Item { id: number; tipo: Tipo; nome: string; x: number; z: number; rot: number; altura: number; cor?: string; largura?: number; profundidade?: number; kelvin?: number; intensidade?: number; abertura?: number; funcao?: Funcao; mira?: [number, number, number]; difusa?: boolean; pose?: PoseAtor; corpo?: Corpo; pele?: string; forma?: Forma }
 interface CameraEstado { x: number; z: number; altura: number; pan: number; tilt: number; roll: number; focal: number; sensor: string; lente: string; proporcao: string }
 interface Pose { x: number; z: number; altura: number; pan: number; tilt: number; roll: number; focal: number }
 interface SolEstado { ativo: boolean; lugar: string; lat: number; lon: number; fuso: number; data: string; hora: string; norte: number }
@@ -48,7 +49,7 @@ function mostrarDia() {
 let proximoId = 1;
 const hoje = new Date();
 const estado: Estado = {
-  camera: { x: 0, z: 5.2, altura: 1.6, pan: 0, tilt: -4, roll: 0, focal: 35, sensor: 'alexa35', lente: 'livre', proporcao: '2.39:1' },
+  camera: { x: 0, z: 5, altura: 1.45, pan: 0, tilt: -5, roll: 0, focal: 35, sensor: 'alexa35', lente: 'livre', proporcao: '2.39:1' },
   itens: [],
   movimento: { inicio: null, fim: null, duracao: 4 },
   sol: { ativo: false, lugar: 'goiania', lat: -16.6869, lon: -49.2648, fuso: -3, data: `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`, hora: '17:30', norte: 0 },
@@ -65,21 +66,26 @@ const serie = () => O.LENTES.find((l) => l.id === estado.camera.lente) ?? O.LENT
 const squeeze = () => serie().anamorfico ?? 1;
 
 const cena = new THREE.Scene();
-cena.background = new THREE.Color(0x0c0d10);
-cena.fog = new THREE.Fog(0x0c0d10, 18, 45);
-const hemisferio = new THREE.HemisphereLight(0x8a96b0, 0x1a1712, 0.35);
+cena.background = new THREE.Color(0x030303);
+cena.fog = new THREE.Fog(0x030303, 16, 40);
+const hemisferio = new THREE.HemisphereLight(0xb8c8dd, 0x3a2c22, 0.07);
 cena.add(hemisferio);
-const chao = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.95 }));
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x4b4139, roughness: 0.7 }));
 chao.rotation.x = -Math.PI / 2;
 chao.receiveShadow = true;
 cena.add(chao);
-const grade = new THREE.GridHelper(40, 40, 0x3a3d45, 0x24262c);
-grade.position.y = 0.002;
+const grade = new THREE.GridHelper(40, 40, 0xffffff, 0xffffff);
+grade.material.transparent = true; grade.material.opacity = 0.09;
+grade.position.y = 0.004;
+grade.layers.set(CAMADA_SET);
 cena.add(grade);
-const parede = new THREE.Mesh(new THREE.PlaneGeometry(20, 6), new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1 }));
+const parede = new THREE.Mesh(new THREE.PlaneGeometry(40, 6), new THREE.MeshStandardMaterial({ color: 0x6f7672, roughness: 0.9 }));
 parede.position.set(0, 3, -4);
 parede.receiveShadow = true;
-cena.add(parede);
+const rodape = new THREE.Mesh(new THREE.BoxGeometry(40, 0.12, 0.04), new THREE.MeshStandardMaterial({ color: 0x59605c, roughness: 0.8 }));
+rodape.position.set(0, 0.06, -3.98);
+rodape.receiveShadow = true;
+cena.add(parede, rodape);
 const grupoItens = new THREE.Group();
 cena.add(grupoItens);
 
@@ -89,7 +95,7 @@ sol.shadow.mapSize.set(2048, 2048);
 Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 0.5, far: 60 });
 sol.shadow.bias = -0.0004;
 cena.add(sol, sol.target);
-const bussola = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-6, 0.02, 4), 1.6, 0xff6f91, 0.35, 0.22);
+const bussola = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-6, 0.02, 4), 1.6, 0xb4b4b4, 0.35, 0.22);
 bussola.traverse((o: any) => o.layers.set(CAMADA_SET));
 cena.add(bussola);
 
@@ -107,7 +113,7 @@ const rCam = criarRenderer($<HTMLCanvasElement>('cCam'));
 
 const camSet = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
 camSet.layers.enable(CAMADA_SET);
-const orbita = { alvo: new THREE.Vector3(0, 0.6, 1), dist: 14, teta: rad(35), fi: rad(52) };
+const orbita = { alvo: new THREE.Vector3(0, 0.8, 1.7), dist: 6.6, teta: rad(48), fi: rad(66) };
 function atualizarOrbita() {
   const { alvo, dist, teta, fi } = orbita;
   camSet.position.set(alvo.x + dist * Math.sin(fi) * Math.sin(teta), alvo.y + dist * Math.cos(fi), alvo.z + dist * Math.sin(fi) * Math.cos(teta));
@@ -118,7 +124,7 @@ const camOtica = new THREE.PerspectiveCamera(30, 2.39, 0.05, 200);
 
 const corpoCamera = new THREE.Group();
 {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x7c9cff, roughness: 0.5 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 });
   const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.36), mat);
   const lente = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.16, 16), mat);
   lente.rotation.x = Math.PI / 2;
@@ -127,10 +133,10 @@ const corpoCamera = new THREE.Group();
   corpoCamera.traverse((o: any) => o.layers.set(CAMADA_SET));
   cena.add(corpoCamera);
 }
-const piramide = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x7c9cff, transparent: true, opacity: 0.75 }));
+const piramide = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.75 }));
 piramide.layers.set(CAMADA_SET);
 cena.add(piramide);
-const trajeto = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x3fd6b0, dashSize: 0.2, gapSize: 0.12 }));
+const trajeto = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xf2f2f2, dashSize: 0.2, gapSize: 0.12 }));
 trajeto.layers.set(CAMADA_SET);
 cena.add(trajeto);
 
@@ -147,7 +153,7 @@ function rotuloSprite(texto: string) {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 64;
   const g = cv.getContext('2d')!;
-  g.font = '500 32px Jost, Inter, sans-serif';
+  g.font = '500 32px Archivo, sans-serif';
   g.textAlign = 'center';
   g.fillStyle = 'rgba(10,11,13,.75)';
   const w = g.measureText(texto).width + 28;
@@ -165,29 +171,17 @@ function construir(item: Item) {
   const g = new THREE.Group();
   g.userData = { item };
   if (item.tipo === 'ator') {
-    const mat = new THREE.MeshStandardMaterial({ color: item.cor, roughness: 0.7 });
-    const h = item.altura;
-    const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, h * 0.82, 20), mat);
-    corpo.position.y = (h * 0.82) / 2;
-    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), mat);
-    cabeca.position.y = h - 0.11;
-    const nariz = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-    nariz.position.set(0, h - 0.1, -0.12);
-    [corpo, cabeca, nariz].forEach((m) => { m.castShadow = true; m.receiveShadow = true; g.add(m); });
-    const r = rotuloSprite(item.nome); r.position.y = h + 0.35; g.add(r);
+    g.add(criarAtor(item));
+    const r = rotuloSprite(item.nome); r.position.y = alturaDaCabeca(item) + 0.3; g.add(r);
   } else if (item.tipo === 'objeto') {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(item.largura, item.altura, item.profundidade), new THREE.MeshStandardMaterial({ color: item.cor, roughness: 0.8 }));
-    m.position.y = item.altura / 2;
-    m.castShadow = m.receiveShadow = true;
-    g.add(m);
-    const r = rotuloSprite(item.nome); r.position.y = item.altura + 0.3; g.add(r);
+    g.add(criarObjeto(item));
   } else {
     const cor = kelvinParaCor(item.kelvin!);
     const luz = new THREE.SpotLight(cor, item.intensidade, 25, rad(item.abertura!), item.difusa ? 0.95 : 0.45, 1.6);
     luz.position.y = item.altura;
     luz.castShadow = true;
     luz.shadow.mapSize.set(1024, 1024);
-    luz.shadow.bias = -0.0005;
+    luz.shadow.bias = -0.0004; luz.shadow.normalBias = 0.02;
     const alvo = new THREE.Object3D();
     if (item.mira) alvo.position.set(item.mira[0] - item.x, item.mira[1], item.mira[2] - item.z);
     else alvo.position.set(0, 1.1, -3.4);
@@ -209,7 +203,7 @@ function construir(item: Item) {
 }
 
 function descartar(g: any) {
-  g.traverse((o: any) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
+  g.traverse((o: any) => { if (!o.userData.fixa) o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
 }
 
 function reconstruirCena() {
@@ -221,7 +215,7 @@ function reconstruirCena() {
 
 const contar = (tipo: Tipo) => estado.itens.filter((i) => i.tipo === tipo).length + 1;
 const PADROES: Record<Tipo, () => Partial<Item>> = {
-  ator: () => ({ tipo: 'ator', nome: `${t('ator')} ${contar('ator')}`, altura: 1.7, cor: '#' + new THREE.Color().setHSL(Math.random(), 0.45, 0.55).getHexString() }),
+  ator: () => ({ tipo: 'ator', nome: `${t('ator')} ${contar('ator')}`, altura: 1.7, cor: ['#8a4b40', '#44566a', '#5d6350', '#7a6a55', '#4a4650'][contar('ator') % 5] }),
   objeto: () => ({ tipo: 'objeto', nome: `${t('objeto')} ${contar('objeto')}`, largura: 1, altura: 0.75, profundidade: 0.6, cor: '#6b5a48' }),
   luz: () => ({ tipo: 'luz', nome: `${t('luz')} ${contar('luz')}`, altura: 2.6, kelvin: 3200, intensidade: 2.5, abertura: 35 }),
 };
@@ -241,7 +235,7 @@ function areaDaJanela() {
 
 function atualizarSol() {
   const s = estado.sol;
-  if (!s.ativo) { sol.intensity = 0; hemisferio.intensity = 0.35; leitura && (leitura.sol = null); return null; }
+  if (!s.ativo) { sol.intensity = 0; hemisferio.intensity = 0.07; leitura && (leitura.sol = null); return null; }
   const [a, m, d] = s.data.split('-').map(Number), [hh, mm] = s.hora.split(':').map(Number);
   const quando = new Date(Date.UTC(a, m - 1, d, hh - s.fuso, mm));
   const p = posicaoDoSol(quando, s.lat, s.lon);
@@ -294,7 +288,7 @@ function luzesNoSet() {
 function razaoAtual() {
   const a = atorEmFoco();
   if (!a) return null;
-  return razaoDeContraste(luzesNoSet(), { x: a.x, y: a.altura - 0.12, z: a.z }, { x: estado.camera.x, z: estado.camera.z });
+  return razaoDeContraste(luzesNoSet(), { x: a.x, y: alturaDaCabeca(a) - 0.12, z: a.z }, { x: estado.camera.x, z: estado.camera.z });
 }
 
 function contrasteAtual() {
@@ -310,7 +304,7 @@ function montarEsquema(nome: string) {
   estado.itens = estado.itens.filter((i) => !(i.tipo === 'luz' && i.funcao));
   for (const d of ESQUEMAS[nome]) {
     const pos = posicionar(d, a, { x: estado.camera.x, z: estado.camera.z });
-    estado.itens.push({ id: proximoId++, tipo: 'luz', nome: t('funcao-' + d.funcao), ...pos, rot: 0, altura: d.altura, kelvin: d.kelvin, intensidade: d.intensidade, abertura: d.abertura, funcao: d.funcao, difusa: d.difusa, mira: [a.x, a.altura - 0.12, a.z] });
+    estado.itens.push({ id: proximoId++, tipo: 'luz', nome: t('funcao-' + d.funcao), ...pos, rot: 0, altura: d.altura, kelvin: d.kelvin, intensidade: d.intensidade, abertura: d.abertura, funcao: d.funcao, difusa: d.difusa, mira: [a.x, alturaDaCabeca(a) - 0.12, a.z] });
   }
   selecionado = null;
   reconstruirCena(); atualizarCamera(); salvarLocal();
@@ -338,7 +332,7 @@ function svgDaPlanta() {
 function sujeito(fovV: number) {
   let melhor: { nome: string; prof: number } | null = null;
   estado.itens.filter((i) => i.tipo === 'ator').forEach((a) => {
-    const p = new THREE.Vector3(a.x, a.altura * 0.75, a.z);
+    const p = new THREE.Vector3(a.x, alturaDaCabeca(a) - a.altura * 0.2, a.z);
     const ndc = p.clone().project(camOtica);
     if (Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1.15 || ndc.z > 1 || ndc.z < -1) return;
     const prof = -p.clone().applyMatrix4(camOtica.matrixWorldInverse).z;
@@ -355,15 +349,13 @@ const nomePlano = (p: string | null) => (p ? t('plano-' + p) : t('semAtor'));
 
 function desenharHud() {
   if (!leitura) return;
-  const c = estado.camera, l = leitura, s = l.sujeito;
+  const l = leitura, s = l.sujeito;
   $('hud').innerHTML = [
-    `<span><b>${esc(c.focal)} mm</b> (${fmt(l.ff, 0)} mm FF)${squeeze() > 1 ? ` · ${t('anamorfica')} ${squeeze()}x` : ''}</span>`,
-    `<span>${esc(nomeDoSensor(c.sensor))} · ${esc(c.proporcao)}</span>`,
+    s ? `<span><b>${nomePlano(s.plano)}</b>, ${esc(s.nome)} ${t('a')} ${fmt(s.distancia)} m</span>` : `<span>${t('nenhumAtor')}</span>`,
+    `<span>${fmt(l.ff, 0)} mm FF${squeeze() > 1 ? `, ${t('anamorfica')} ${squeeze()}x` : ''}</span>`,
     `<span>HFOV ${fmt(l.fov.horizontal)}°</span>`,
-    `<span>${t('altura')} ${fmt(c.altura, 2)} m · Tilt ${esc(c.tilt)}°</span>`,
-    s ? `<span><b>${nomePlano(s.plano)}</b> · ${esc(s.nome)} ${t('a')} ${fmt(s.distancia)} m</span>` : `<span>${t('nenhumAtor')}</span>`,
     contrasteAtual() ? `<span>${t('contraste')} ${contrasteAtual()}</span>` : '',
-    l.sol ? `<span class="sol-hud">☀ ${fmt(l.sol.elevacao, 0)}° · ${t('fase-' + l.sol.fase)}</span>` : '',
+    l.sol ? `<span>${t('sol')} ${fmt(l.sol.elevacao, 0)}°, ${t('fase-' + l.sol.fase)}</span>` : '',
   ].join('');
 }
 
@@ -419,7 +411,7 @@ $('mirar').addEventListener('click', () => {
   const it = estado.itens.find((i) => i.id === selecionado);
   if (!it) return;
   const c = estado.camera;
-  const alvoY = it.tipo === 'ator' ? it.altura * 0.85 : (it.altura || 1) * 0.6;
+  const alvoY = it.tipo === 'ator' ? alturaDaCabeca(it) - it.altura * 0.1 : (it.altura || 1) * 0.6;
   const dx = it.x - c.x, dz = it.z - c.z, dy = alvoY - c.altura;
   c.pan = Math.round((Math.atan2(-dx, -dz) * 180) / Math.PI);
   c.tilt = Math.round((Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI);
@@ -502,11 +494,14 @@ function desenharProps() {
   const box = $('props');
   const it = estado.itens.find((i) => i.id === selecionado);
   if (!it) { box.innerHTML = ''; return; }
-  let h = `<div class="campo"><label>${t('nome')}</label><input type="text" id="pNome" value="${esc(it.nome)}" class="largura-total"></div>`;
+  let h = `<div class="campo"><label for="pNome">${t('nome')}</label><input type="text" id="pNome" value="${esc(it.nome)}" class="largura-total"></div>`;
   CAMPOS[it.tipo].forEach(([k, rot, min, max, passo, un]) => {
-    h += `<div class="campo"><label>${t(rot)}</label><input type="range" data-k="${String(k)}" min="${min}" max="${max}" step="${passo}" value="${esc(it[k])}"><output>${esc(it[k])}${un ? ' ' + un : ''}</output></div>`;
+    h += `<div class="campo"><label for="p-${String(k)}">${t(rot)}</label><input type="range" id="p-${String(k)}" data-k="${String(k)}" min="${min}" max="${max}" step="${passo}" value="${esc(it[k])}"><output>${esc(it[k])}${un ? ' ' + un : ''}</output></div>`;
   });
-  if (it.tipo !== 'luz') h += `<div class="campo"><label>${t('cor')}</label><input type="color" id="pCor" value="${esc(it.cor)}" class="largura-total"></div>`;
+  const escolha = (k: string, opcoes: string[], valor: string) => `<div class="campo"><label for="p-${k}">${t(k)}</label><select id="p-${k}" data-op="${k}" class="largura-total">${opcoes.map((o) => `<option value="${o}" ${o === valor ? 'selected' : ''}>${t(`${k}-${o}`)}</option>`).join('')}</select></div>`;
+  if (it.tipo === 'ator') h += escolha('pose', POSES, poseDe(it)) + escolha('corpo', CORPOS, corpoDe(it)) + `<div class="campo"><label for="pPele">${t('pele')}</label><input type="color" id="pPele" value="${esc(it.pele ?? PELE[corpoDe(it)])}" class="largura-total"></div>`;
+  if (it.tipo === 'objeto') h += escolha('forma', FORMAS, it.forma ?? 'caixa');
+  if (it.tipo !== 'luz') h += `<div class="campo"><label for="pCor">${t(it.tipo === 'ator' ? 'roupa' : 'cor')}</label><input type="color" id="pCor" value="${esc(it.cor)}" class="largura-total"></div>`;
   box.innerHTML = h;
   box.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((inp) => inp.addEventListener('input', () => {
     const un = CAMPOS[it.tipo].find(([k]) => k === inp.dataset.k)![5];
@@ -514,6 +509,8 @@ function desenharProps() {
     (inp.nextElementSibling as HTMLElement).textContent = inp.value + (un ? ' ' + un : '');
     atualizarItem(it);
   }));
+  box.querySelectorAll<HTMLSelectElement>('select[data-op]').forEach((sel) => sel.addEventListener('change', () => { (it as any)[sel.dataset.op!] = sel.value; atualizarItem(it); }));
+  $('pPele')?.addEventListener('input', (e) => { it.pele = (e.target as HTMLInputElement).value; atualizarItem(it); });
   $('pNome').addEventListener('change', (e) => { it.nome = (e.target as HTMLInputElement).value.trim() || it.nome; atualizarItem(it); desenharLista(); });
   $('pCor')?.addEventListener('input', (e) => { it.cor = (e.target as HTMLInputElement).value; atualizarItem(it); desenharLista(); });
 }
@@ -588,7 +585,7 @@ function capturarQuadro() {
   rCam.render(cena, camFilme);
   const j = areaDaJanela(), fonte = $<HTMLCanvasElement>('cCam'), escala = fonte.width / j.W;
   const cv = document.createElement('canvas');
-  cv.width = 480; cv.height = Math.round(480 / O.PROPORCOES[estado.camera.proporcao]);
+  cv.width = 960; cv.height = Math.round(960 / O.PROPORCOES[estado.camera.proporcao]);
   cv.getContext('2d')!.drawImage(fonte, ((j.W - j.w) / 2) * escala, ((j.H - j.h) / 2) * escala, j.w * escala, j.h * escala, 0, 0, cv.width, cv.height);
   return cv.toDataURL('image/jpeg', 0.85);
 }
@@ -627,8 +624,8 @@ function desenharStoryboard(p: Projeto) {
   planos.forEach((pl, i) => {
     const d = document.createElement('div');
     d.className = 'cartao';
-    d.title = t('voltarEnquadramento');
-    d.innerHTML = `<img src="${imagem(pl.quadro)}" alt=""><div><button class="x" title="${t('remover')}">×</button><b>${i + 1}. ${esc(nomePlano(pl.tipo ?? null))}${pl.sujeito ? ' · ' + esc(pl.sujeito) : ''}</b><small>${legenda(pl).map(esc).join('<br>')}</small></div>`;
+    d.title = [t('voltarEnquadramento'), ...legenda(pl)].join('\n');
+    d.innerHTML = `<img src="${imagem(pl.quadro)}" alt=""><div><button class="x" title="${t('remover')}">×</button><b>${i + 1}. ${esc(/^(Plano|Shot) \d+$/.test(pl.nome) ? [nomePlano(pl.tipo ?? null), pl.sujeito].filter(Boolean).join(', ') : pl.nome)}</b><small>${esc(legenda(pl)[0])}</small></div>`;
     d.onclick = (e) => {
       if ((e.target as HTMLElement).classList.contains('x')) { atualizarProjeto(removeFromProject(obterProjeto(), 'planos', pl.id)); return; }
       if (pl.posicao && pl.rotacao) {
@@ -740,23 +737,36 @@ function carregar(dados: any) {
 }
 
 function cenaExemplo() {
-  adicionar('ator', { nome: 'Marta', x: -0.75, z: 0.4, rot: -90, cor: '#b86a5b' });
-  adicionar('ator', { nome: 'Davi', x: 0.75, z: 0.4, rot: 90, altura: 1.78, cor: '#5b7fb8' });
-  adicionar('objeto', { nome: t('mesa'), x: 0, z: 0.4, largura: 0.9, profundidade: 0.7, altura: 0.75, cor: '#6b5a48' });
-  adicionar('luz', { nome: t('principal'), x: -2.6, z: 2.4, rot: -52, altura: 2.8, kelvin: 3200, intensidade: 3.4, abertura: 32 });
-  adicionar('luz', { nome: t('contra'), x: 2.4, z: -2.6, rot: 141, altura: 3, kelvin: 5600, intensidade: 2.6, abertura: 30 });
+  adicionar('ator', { nome: 'Marta', x: -0.98, z: 0.4, rot: -90, altura: 1.68, cor: '#8a4b40', pose: 'sentado', corpo: 'feminino' });
+  adicionar('ator', { nome: 'Davi', x: 0.98, z: 0.4, rot: 90, altura: 1.78, cor: '#44566a', pose: 'sentado', corpo: 'masculino' });
+  adicionar('objeto', { nome: t('mesa'), x: 0, z: 0.4, largura: 1.5, profundidade: 0.9, altura: 0.765, cor: '#5a3d2a', forma: 'mesaPosta' });
+  adicionar('objeto', { nome: `${t('cadeira')} 1`, x: -1.02, z: 0.4, rot: -90, largura: 0.44, profundidade: 0.44, altura: 0.95, cor: '#3b2a20', forma: 'cadeira' });
+  adicionar('objeto', { nome: `${t('cadeira')} 2`, x: 1.02, z: 0.4, rot: 90, largura: 0.44, profundidade: 0.44, altura: 0.95, cor: '#3b2a20', forma: 'cadeira' });
+  adicionar('objeto', { nome: t('pendente'), x: 0, z: 0.4, largura: 0.4, altura: 2.35, cor: '#1d1f1f', forma: 'luminaria' });
+  adicionar('luz', { nome: t('principal'), x: 2.7, z: 2.8, altura: 2.6, kelvin: 3200, intensidade: 1.15, abertura: 29, funcao: 'principal', mira: [-0.6, 1, 0.2] });
+  adicionar('luz', { nome: t('pendente'), x: 0, z: 0.4, altura: 2.2, kelvin: 3000, intensidade: 1.4, abertura: 60, funcao: 'pratico', difusa: true, mira: [0, 0.7, 0.4] });
+  adicionar('luz', { nome: t('janelaLuz'), x: -3.9, z: -2, altura: 2.7, kelvin: 7000, intensidade: 2, abertura: 34, funcao: 'janela', difusa: true, mira: [0, 1.1, 0.3] });
   selecionado = null;
 }
 
 function redimensionar() {
   ([[rSet, 'vSet', camSet], [rCam, 'vCam', null]] as const).forEach(([r, id, cam]) => {
     const v = $(id);
+    if (!v.clientWidth || !v.clientHeight) return;
     r.setSize(v.clientWidth, v.clientHeight, false);
     if (cam) { cam.aspect = v.clientWidth / v.clientHeight; cam.updateProjectionMatrix(); }
   });
   atualizarCamera();
 }
-addEventListener('resize', redimensionar);
+new ResizeObserver(() => redimensionar()).observe($('vCam'));
+new ResizeObserver(() => redimensionar()).observe($('vSet'));
+$('trocarVistas').addEventListener('click', () => $('vistas').classList.toggle('trocada'));
+document.querySelectorAll<HTMLElement>('[data-painel]').forEach((b, _, todos) => b.addEventListener('click', () => {
+  const abrir = b.getAttribute('aria-expanded') !== 'true';
+  todos.forEach((x) => { const on = x === b && abrir; x.setAttribute('aria-expanded', String(on)); $(`painel-${x.dataset.painel}`).hidden = !on; });
+}));
+
+await carregarAtores('atores.bin').catch(() => avisar(t('semAtores'), 8000));
 
 const INICIAL = structuredClone({ camera: estado.camera, movimento: estado.movimento, sol: estado.sol });
 let salvo: any = null;
