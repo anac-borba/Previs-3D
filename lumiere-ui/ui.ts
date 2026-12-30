@@ -250,12 +250,17 @@ function montarBotoes(aoTrocarIdioma: () => void) {
   });
 }
 
-export function iniciar(opcoes: { ferramenta: FerramentaId; titulo: { pt: string; en: string }; textos: Dicionario; aoTrocarIdioma?: () => void; offline?: string }) {
+/** Modo claro ou escuro, idioma e textos, sem abrir nem criar projeto. */
+export function prepararTextos(textos: Dicionario) {
   const modo = guardado('modo');
   if (modo === 'claro' || (!modo && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.modo = 'claro';
   const salvo = guardado('lumiere:idioma');
   idioma = salvo === 'en' || salvo === 'pt' ? salvo : navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
-  dic = { ...COMUM, ...opcoes.textos };
+  dic = { ...COMUM, ...textos };
+}
+
+export function iniciar(opcoes: { ferramenta: FerramentaId; titulo: { pt: string; en: string }; textos: Dicionario; aoTrocarIdioma?: () => void; offline?: string }) {
+  prepararTextos(opcoes.textos);
   const lido = lerSalvo(), rapido = lido?.projeto ?? null;
   projeto = comUid(rapido ?? createProject(t('semTitulo')));
   if (rapido && (!uidDe(rapido) || lido?.consertado)) persistir(projeto);
