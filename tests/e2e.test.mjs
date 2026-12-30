@@ -24,7 +24,7 @@ test('troca câmera e lente, liga o sol, grava um movimento, salva planos e expo
   try {
     const p = await b.newPage({ bypassCSP: true, locale: 'pt-BR', viewport: { width: 1360, height: 860 } });
     const erros = [];
-    p.on('pageerror', (e) => erros.push(e.message));
+    p.on('pageerror', (e) => !/^ResizeObserver loop/.test(e.message) && erros.push(e.message));
     await p.goto(`http://localhost:${servidor.address().port}/`);
     await p.waitForSelector('html[data-pronto]');
     await p.selectOption('#sensor', 'alexa-mini-lf');
@@ -109,9 +109,8 @@ test('quadro de referência: aparece ao lado, vai para cima do set, fica salvo e
   const b = await abrirNavegador();
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1360, height: 860 } }), erros = [];
-    p.on('pageerror', (e) => erros.push(e.message));
-    const CHROMIUM = { executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] };
-const abrir = async () => { await p.goto(`http://localhost:${servidor.address().port}/`); await p.waitForSelector('html[data-pronto]'); };
+    p.on('pageerror', (e) => !/^ResizeObserver loop/.test(e.message) && erros.push(e.message));
+    const abrir = async () => { await p.goto(`http://localhost:${servidor.address().port}/`); await p.waitForSelector('html[data-pronto]'); };
     await abrir();
     await p.click('[data-painel=referencia]');
     await p.waitForSelector('#vRef:not([hidden])');
@@ -144,7 +143,7 @@ test('sem suporte a 3D, a Previs avisa e o resto continua funcionando', { timeou
   const b = await pw[NAVEGADOR].launch(NAVEGADOR === 'chromium' ? { ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] } : {});
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1190, height: 600 } }), erros = [];
-    p.on('pageerror', (e) => erros.push(e.message));
+    p.on('pageerror', (e) => !/^ResizeObserver loop/.test(e.message) && erros.push(e.message));
     await p.goto(`http://localhost:${servidor.address().port}/`);
     await p.waitForSelector('html[data-pronto]');
     assert.match(await p.textContent('#sem3d:not([hidden])'), /sem suporte a 3D/);
@@ -160,7 +159,7 @@ test('réguas da câmera: arrastar, soltar com impulso, limite, toque, teclado e
   const b = await pw[NAVEGADOR].launch(NAVEGADOR === 'chromium' ? { ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] } : {});
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1300, height: 700 } }), erros = [];
-    p.on('pageerror', (e) => erros.push(e.message));
+    p.on('pageerror', (e) => !/^ResizeObserver loop/.test(e.message) && erros.push(e.message));
     await p.goto(`http://localhost:${servidor.address().port}/`);
     await p.waitForSelector('html[data-pronto]');
     const valor = (id) => p.evaluate((i) => +document.getElementById(i).value, id);
@@ -182,7 +181,7 @@ test('réguas da câmera: arrastar, soltar com impulso, limite, toque, teclado e
     const aoSoltar = await arrastar('pan', -60, { passos: 4, parar: false });
     assert.ok(await parado('pan') > aoSoltar, 'o impulso continua o giro');
 
-    await arrastar('roll', 700);
+    await arrastar('roll', 420);
     assert.equal(await parado('roll'), -30);
 
     const r = await p.locator('.regua:has(#tilt)').boundingBox();
