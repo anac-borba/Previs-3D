@@ -181,8 +181,8 @@ test('réguas da câmera: arrastar, soltar com impulso, limite, toque, teclado e
     const aoSoltar = await arrastar('pan', -60, { passos: 4, parar: false });
     assert.ok(await parado('pan') > aoSoltar, 'o impulso continua o giro');
 
-    await arrastar('roll', 420);
-    assert.equal(await parado('roll'), -30);
+    await arrastar('roll', -420);
+    assert.equal(await parado('roll'), 30);
 
     const r = await p.locator('.regua:has(#tilt)').boundingBox();
     await p.mouse.click(r.x + r.width / 2 + 20, r.y + r.height / 2);
