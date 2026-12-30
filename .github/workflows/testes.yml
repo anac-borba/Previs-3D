@@ -26,3 +26,21 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y blender
       - name: Testa o add-on dentro do Blender
         run: blender -b --factory-startup --python-exit-code 1 --python blender/testes/testar_no_blender.py
+
+  navegadores:
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [firefox, webkit]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright-core install --with-deps ${{ matrix.navegador }}
+      - run: node --test --test-concurrency=1 tests/e2e.test.mjs
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}

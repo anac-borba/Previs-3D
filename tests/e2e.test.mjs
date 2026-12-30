@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { chromium } from 'playwright-core';
+import * as pw from 'playwright-core';
+
+const NAVEGADOR = process.env.NAVEGADOR ?? 'chromium';
+const CHROMIUM = { executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] };
+const abrir = () => pw[NAVEGADOR].launch(NAVEGADOR === 'chromium' ? CHROMIUM : {});
 
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.map': 'application/json' };
 const servir = (pasta) => new Promise((ok) => {
@@ -16,7 +20,7 @@ const servir = (pasta) => new Promise((ok) => {
 
 test('troca câmera e lente, liga o sol, grava um movimento, salva planos e exporta o PDF', async () => {
   const servidor = await servir('site');
-  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await abrir();
   try {
     const p = await b.newPage({ bypassCSP: true, locale: 'pt-BR', viewport: { width: 1360, height: 860 } });
     const erros = [];
@@ -81,7 +85,7 @@ test('troca câmera e lente, liga o sol, grava um movimento, salva planos e expo
 
 test('salvar um plano logo depois de mexer na câmera não perde o plano', { timeout: 60000 }, async () => {
   const servidor = await servir('site');
-  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await abrir();
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1360, height: 860 } });
     await p.goto(`http://localhost:${servidor.address().port}/`);
@@ -102,11 +106,12 @@ test('salvar um plano logo depois de mexer na câmera não perde o plano', { tim
 
 test('quadro de referência: aparece ao lado, vai para cima do set, fica salvo e sai', { timeout: 180000 }, async () => {
   const servidor = await servir('site');
-  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await abrir();
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1360, height: 860 } }), erros = [];
     p.on('pageerror', (e) => erros.push(e.message));
-    const abrir = async () => { await p.goto(`http://localhost:${servidor.address().port}/`); await p.waitForSelector('html[data-pronto]'); };
+    const CHROMIUM = { executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] };
+const abrir = async () => { await p.goto(`http://localhost:${servidor.address().port}/`); await p.waitForSelector('html[data-pronto]'); };
     await abrir();
     await p.click('[data-painel=referencia]');
     await p.waitForSelector('#vRef:not([hidden])');
@@ -136,7 +141,7 @@ test('quadro de referência: aparece ao lado, vai para cima do set, fica salvo e
 
 test('sem suporte a 3D, a Previs avisa e o resto continua funcionando', { timeout: 60000 }, async () => {
   const servidor = await servir('site');
-  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--disable-gpu', '--disable-3d-apis'] });
+  const b = await abrir();
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1190, height: 600 } }), erros = [];
     p.on('pageerror', (e) => erros.push(e.message));
@@ -152,7 +157,7 @@ test('sem suporte a 3D, a Previs avisa e o resto continua funcionando', { timeou
 
 test('réguas da câmera: arrastar, soltar com impulso, limite, toque, teclado e lente fixa', { timeout: 180000 }, async () => {
   const servidor = await servir('site');
-  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--disable-gpu', '--disable-3d-apis'] });
+  const b = await abrir();
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1300, height: 700 } }), erros = [];
     p.on('pageerror', (e) => erros.push(e.message));
