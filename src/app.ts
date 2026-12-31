@@ -7,7 +7,7 @@ import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEu
 import { gerarPdf, dataUrlParaBytes } from './pdf';
 import { alturaDaCabeca, carregarAtores, corpoDe, criarAtor, criarObjeto, poseDe, CORPOS, FORMAS, PELE, POSES, type Corpo, type Forma, type PoseAtor } from './figuras';
 import { criarRegua, focal, linear } from './regua';
-import { gerarUsda, nomeador, type GrupoUsd, type LuzUsd } from './usd';
+import { ALCANCE, QUEDA, gerarUsda, nomeador, type GrupoUsd, type LuzUsd } from './usd';
 import { TEXTOS } from './textos';
 
 import * as THREE_ from 'three';
@@ -186,7 +186,7 @@ function construir(item: Item) {
     g.add(criarObjeto(item));
   } else {
     const cor = kelvinParaCor(item.kelvin!);
-    const luz = new THREE.SpotLight(cor, item.intensidade, 25, rad(item.abertura!), item.difusa ? 0.95 : 0.45, 1.6);
+    const luz = new THREE.SpotLight(cor, item.intensidade, ALCANCE, rad(item.abertura!), item.difusa ? 0.95 : 0.45, QUEDA);
     luz.position.y = item.altura;
     luz.castShadow = true;
     luz.shadow.mapSize.set(1024, 1024);
@@ -746,7 +746,7 @@ function usdDosPlanos() {
     if (pl.lente) dados.lente = pl.lente;
     return { nome: nome(`plano ${i + 1}`), rotulo, janela: O.areaUtil(sensor, pl.proporcao ?? 2.39, pl.anamorfico ?? 1), amostras, dados };
   });
-  return gerarUsda({ titulo: p.titulo, fps, grupos, luzes, sol: s, cameras });
+  return gerarUsda({ titulo: p.titulo, fps, grupos, luzes, sol: s, cameras, ambiente: { cor: hemisferio.color.clone().lerp(hemisferio.groundColor, 0.5).toArray() as [number, number, number], intensidade: hemisferio.intensity } });
 }
 
 $('exportarUsd').addEventListener('click', () => baixar(new Blob([usdDosPlanos()], { type: 'model/vnd.usda' }), 'previs.usda'));

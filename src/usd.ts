@@ -5,7 +5,7 @@ export interface SolUsd { direcao: [number, number, number]; kelvin: number; int
 /** Uma amostra por quadro: posição em metros, pan, tilt e roll em graus, e a focal em milímetros. */
 export interface AmostraUsd { posicao: [number, number, number]; rotacao: [number, number, number]; focal: number }
 export interface CameraUsd { nome: string; rotulo: string; janela: [number, number]; amostras: AmostraUsd[]; dados: Record<string, string | number> }
-export interface CenaUsd { titulo: string; fps: number; grupos: GrupoUsd[]; luzes: LuzUsd[]; sol: SolUsd | null; cameras: CameraUsd[] }
+export interface CenaUsd { titulo: string; fps: number; grupos: GrupoUsd[]; luzes: LuzUsd[]; sol: SolUsd | null; ambiente?: { cor: [number, number, number]; intensidade: number }; cameras: CameraUsd[] }
 
 const n = (v: number) => (Number.isFinite(v) ? String(+v.toFixed(5)) : '0');
 const v3 = (v: ArrayLike<number>) => `(${n(v[0])}, ${n(v[1])}, ${n(v[2])})`;
@@ -35,8 +35,16 @@ function mirar(de: ArrayLike<number>, para: ArrayLike<number>): [number, number,
 }
 
 const RAIO = 0.12;
-/** Aproxima o brilho do USD do que a página mostra. Conferido com um render no Cycles; cada programa ainda pede um ajuste de exposição. */
-const BRILHO = 4;
+/** O alcance em metros e a queda dos refletores da página. */
+export const ALCANCE = 25, QUEDA = 1.6;
+/**
+ * A radiância da esfera que dá, no ponto para onde a luz aponta, a mesma claridade que a página mostra.
+ * Na página, uma superfície de frente para a luz devolve cor · intensidade · (1 - d / 25)^1,6; no USD, cor · radiância · (raio / d)².
+ */
+export function radiancia(intensidade: number, distancia: number, raio: number): number {
+  const d = Math.max(0.3, distancia);
+  return intensidade * Math.max(0, 1 - d / ALCANCE) ** QUEDA * (d / raio) ** 2;
+}
 
 /**
  * A cena em USD, em texto. As câmeras vêm em sequência na linha do tempo, cada plano logo depois do anterior,
@@ -89,7 +97,7 @@ export function gerarUsda(c: CenaUsd): string {
     linha(2, `def SphereLight "${x.nome}" (`); linha(3, 'prepend apiSchemas = ["ShapingAPI"]'); linha(3, `displayName = ${texto(x.rotulo)}`); linha(2, ')'); linha(2, '{');
     linha(3, 'bool inputs:enableColorTemperature = 1');
     linha(3, `float inputs:colorTemperature = ${n(x.kelvin)}`);
-    linha(3, `float inputs:intensity = ${n((BRILHO * x.intensidade) / (raio * raio))}`);
+    linha(3, `float inputs:intensity = ${n(radiancia(x.intensidade, Math.hypot(...x.posicao.map((v, i) => v - x.alvo[i])), raio))}`);
     linha(3, `float inputs:radius = ${n(raio)}`);
     linha(3, `float inputs:shaping:cone:angle = ${n(x.abertura)}`);
     linha(3, `float inputs:shaping:cone:softness = ${x.difusa ? 0.95 : 0.45}`);
@@ -102,10 +110,17 @@ export function gerarUsda(c: CenaUsd): string {
     linha(2, 'def DistantLight "Sol"'); linha(2, '{');
     linha(3, 'bool inputs:enableColorTemperature = 1');
     linha(3, `float inputs:colorTemperature = ${n(c.sol.kelvin)}`);
-    linha(3, `float inputs:intensity = ${n(BRILHO * c.sol.intensidade)}`);
+    linha(3, `float inputs:intensity = ${n(Math.PI * c.sol.intensidade)}`);
     linha(3, 'float inputs:angle = 0.53');
+    linha(3, 'bool inputs:normalize = 1');
     linha(3, `float3 xformOp:rotateZXY = ${v3(mirar(c.sol.direcao, [0, 0, 0]))}`);
     linha(3, 'uniform token[] xformOpOrder = ["xformOp:rotateZXY"]');
+    linha(2, '}');
+  }
+  if (c.ambiente) {
+    linha(2, 'def DomeLight "Ambiente"'); linha(2, '{');
+    linha(3, `color3f inputs:color = ${v3(c.ambiente.cor)}`);
+    linha(3, `float inputs:intensity = ${n(c.ambiente.intensidade)}`);
     linha(2, '}');
   }
   linha(1, '}');

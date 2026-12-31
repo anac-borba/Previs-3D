@@ -4,7 +4,7 @@ Todas as versões do projeto, da mais nova para a mais antiga.
 
 ## Próxima versão
 
-- Exportação em USD (`.usda`), com o set, os atores, as luzes e uma câmera por plano, na mesma sequência do `.otio`. Abre no Blender, no Houdini, no Maya e no Unreal.
+- Exportação em USD (`.usda`), com o set, os atores, as luzes e uma câmera por plano, na mesma sequência do `.otio`. Abre no Blender, no Houdini, no Maya e no Unreal. A força das luzes é calculada: uma parede branca renderizada no Blender recebeu dos refletores a claridade da página, com 2% de diferença. O sol segue a norma do USD, que o Blender lê quatro vezes mais forte.
 - Os controles da câmera viraram réguas que giram como o anel de uma lente, com inércia, limite e parada suave. A focal usa escala de lente, e, com lente fixa, a régua mostra só as focais da série. Teclado e leitor de tela continuam funcionando.
 - Correção: os dados do plano passavam por cima da imagem e saíam do quadro. Agora ficam em uma linha embaixo dela.
 - Correção: “Trocar vistas” deixava o set preso no tamanho da miniatura, atrás da câmera.

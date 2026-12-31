@@ -21,7 +21,7 @@ Faz parte do **[Projeto Lumière](https://anac-borba.github.io/projeto-lumiere/)
 
 O botão **.usda** exporta o set, os atores, as luzes e uma câmera animada por plano no formato que estúdios usam para passar cenas de um programa a outro (Universal Scene Description). Os planos ficam em sequência na linha do tempo, com a mesma duração do `.otio`.
 
-A cada mudança, a biblioteca oficial do USD abre o arquivo que a página exportou, roda as regras de validação dela e compara posição, direção e ângulo de cada câmera com o projeto (`tests/conferir_usd.py`). No Blender, o enquadramento sai igual ao da página. A força das luzes é aproximada e pede um ajuste de exposição.
+A cada mudança, a biblioteca oficial do USD abre o arquivo que a página exportou, roda as regras de validação dela e compara posição, direção e ângulo de cada câmera com o projeto (`tests/conferir_usd.py`). No Blender, o enquadramento sai igual ao da página. A força dos refletores também: numa parede branca, a diferença foi de 2%. O sol segue a norma do USD, mas o Blender o lê quatro vezes mais forte.
 
 ## Add-on do Blender
 
