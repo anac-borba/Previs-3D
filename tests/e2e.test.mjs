@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import * as pw from 'playwright-core';
 
@@ -57,6 +57,11 @@ test('troca câmera e lente, liga o sol, grava um movimento, salva planos e expo
     const csv = p.waitForEvent('download');
     await p.click('#exportarCsv');
     let lista = ''; for await (const c of await (await csv).createReadStream()) lista += c;
+    const usd = p.waitForEvent('download');
+    await p.click('#exportarUsd');
+    let cena = ''; for await (const c of await (await usd).createReadStream()) cena += c;
+    assert.match(cena, /^#usda 1\.0/); assert.match(cena, /def Camera "plano_2"/); assert.match(cena, /SphereLight/);
+    if (process.env.USD_SAIDA) { await writeFile(process.env.USD_SAIDA, cena); await writeFile(process.env.USD_SAIDA + '.json', JSON.stringify(await p.evaluate(() => { for (const k of Object.keys(localStorage)) { const v = localStorage.getItem(k); if (v?.includes('"planos"')) return JSON.parse(v); } return null; }))); }
     assert.match(lista, /Plano;Posição;Escala/);
     const otio = p.waitForEvent('download');
     await p.click('#exportarOtio');

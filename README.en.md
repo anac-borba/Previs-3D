@@ -15,6 +15,10 @@ A film previsualization tool that runs in the browser. You build the scene, plac
 
 Part of **[The Lumière project](https://anac-borba.github.io/en/projeto-lumiere/)**: the four tools share a `.lumiere` project file and the [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote) color library. Portuguese and English interface, light and dark mode, works offline. Written in TypeScript.
 
+## Scene in USD
+
+The **.usda** button exports the set, the actors, the lights and one animated camera per shot in Universal Scene Description, the format studios use to move scenes between programs. On every change, the official USD library opens the exported file, runs its validators and compares each camera with the project. Light strength is approximate and needs an exposure tweak.
+
 ## Blender add-on
 
 The `blender/` folder holds an add-on that imports a `.lumiere` project into Blender (3.6 or newer). It creates one camera per shot with the same lens, sensor and animated move, places the actors, props and the lighting plan's lights with the right color temperature and aim, and adds timeline markers that switch camera at each shot.

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,6 +19,10 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+        env:
+          USD_SAIDA: /tmp/previs.usda
+      - name: USD aberto pela biblioteca oficial
+        run: pip install --break-system-packages usd-core==26.11 && python3 tests/conferir_usd.py /tmp/previs.usda
 
   blender:
     runs-on: ubuntu-24.04

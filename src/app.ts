@@ -7,6 +7,7 @@ import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEu
 import { gerarPdf, dataUrlParaBytes } from './pdf';
 import { alturaDaCabeca, carregarAtores, corpoDe, criarAtor, criarObjeto, poseDe, CORPOS, FORMAS, PELE, POSES, type Corpo, type Forma, type PoseAtor } from './figuras';
 import { criarRegua, focal, linear } from './regua';
+import { gerarUsda, nomeador, type GrupoUsd, type LuzUsd } from './usd';
 import { TEXTOS } from './textos';
 
 import * as THREE_ from 'three';
@@ -654,6 +655,7 @@ function desenharStoryboard(p: Projeto) {
   ($('exportarPdf') as HTMLButtonElement).disabled = !planos.length;
   ($('exportarCsv') as HTMLButtonElement).disabled = !planos.length;
   ($('exportarOtio') as HTMLButtonElement).disabled = !planos.length;
+  ($('exportarUsd') as HTMLButtonElement).disabled = !planos.length;
   ($('verOrdem') as HTMLButtonElement).disabled = planos.length < 2;
   if (!$('ordem').hidden) mostrarOrdem();
 }
@@ -705,6 +707,49 @@ function otioDosPlanos() {
   return toOtio(trechos, { nome: obterProjeto().titulo, fps: 24 });
 }
 
+/** As malhas do set, já no lugar. O que só serve para montar a cena (grade, rótulos, tripés) fica de fora. */
+function gruposDaCena(nome: (s: string) => string): GrupoUsd[] {
+  cena.updateMatrixWorld(true);
+  const linear = (c: any): [number, number, number] => { const k = c.clone().convertSRGBToLinear(); return [k.r, k.g, k.b]; };
+  const doGrupo = (raiz: any, rotulo: string): GrupoUsd => {
+    const malhas: GrupoUsd['malhas'] = [], daqui = nomeador();
+    raiz.traverse((o: any) => {
+      if (!o.isMesh || o.layers.mask !== 1) return;
+      const pos = o.geometry.attributes.position, pontos = new Float32Array(pos.count * 3), v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).toArray(pontos, i * 3);
+      malhas.push({ nome: daqui('parte'), cor: linear(o.material.color), opacidade: o.material.transparent ? o.material.opacity : 1, rugosidade: o.material.roughness ?? 0.8, dupla: o.material.side === THREE.DoubleSide, pontos, triangulos: o.geometry.index?.array ?? Array.from({ length: pos.count }, (_, i) => i) });
+    });
+    return { nome: nome(rotulo), rotulo, malhas };
+  };
+  const pontos = (x: number, z: number) => [-x, 0, z, x, 0, z, x, 0, -z, -x, 0, -z];
+  const chaoSimples: GrupoUsd = { nome: nome('chao'), rotulo: t('chao'), malhas: [{ nome: 'parte', cor: linear(chao.material.color), opacidade: 1, rugosidade: 0.7, dupla: false, pontos: pontos(20, 20), triangulos: [0, 1, 2, 0, 2, 3] }] };
+  return [chaoSimples, doGrupo(parede, t('parede')), ...grupoItens.children.filter((g: any) => g.userData.item.tipo !== 'luz').map((g: any) => doGrupo(g, g.userData.item.nome))].filter((g) => g.malhas.length);
+}
+
+function usdDosPlanos() {
+  const nome = nomeador(), grupos = gruposDaCena(nome), p = obterProjeto(), { planos, ordem } = setups(), fps = 24;
+  const luzes: LuzUsd[] = estado.itens.filter((i) => i.tipo === 'luz').map((i) => {
+    const a = rad(i.rot), alvo: [number, number, number] = i.mira ?? [i.x - Math.sin(a) * 3.4, 1.1, i.z - Math.cos(a) * 3.4];
+    return { nome: nome(i.nome), rotulo: i.nome, posicao: [i.x, i.altura, i.z], alvo, kelvin: i.kelvin!, intensidade: i.intensidade!, abertura: i.abertura!, difusa: !!i.difusa };
+  });
+  const s = estado.sol.ativo && sol.intensity > 0 ? { direcao: sol.position.toArray(), kelvin: leitura?.sol?.fase === 'hora-dourada' ? 2600 : leitura?.sol?.fase === 'hora-azul' ? 9000 : 5600, intensidade: sol.intensity } : null;
+  const cameras = planos.filter((pl) => pl.posicao && pl.rotacao).map((pl) => {
+    const i = planos.indexOf(pl), focal = pl.focal ?? 35, m = pl.movimento;
+    const sensor: O.Sensor = pl.sensor ? [pl.sensor.largura, pl.sensor.altura] : O.SENSORES['Super 35'];
+    const de = [...pl.posicao!, ...pl.rotacao!, focal], ate = m ? [...m.posicao, ...m.rotacao, m.focal ?? focal] : de, quadros = Math.max(1, Math.round((m?.duracao ?? 3) * fps));
+    const amostras = Array.from({ length: quadros }, (_, q) => {
+      const [x, y, z, pan, tilt, roll, f] = O.interpolarMovimento(de, ate, quadros > 1 ? q / (quadros - 1) : 0);
+      return { posicao: [x, y, z] as [number, number, number], rotacao: [pan, tilt, roll] as [number, number, number], focal: f };
+    });
+    const rotulo = `${i + 1} · ${nomePlano(pl.tipo ?? null)}`, dados: Record<string, string | number> = { plano: pl.id, setup: ordem.find((x) => x.planos.includes(pl.id))?.numero ?? 0, anamorfico: pl.anamorfico ?? 1 };
+    if (pl.camera) dados.camera = pl.camera;
+    if (pl.lente) dados.lente = pl.lente;
+    return { nome: nome(`plano ${i + 1}`), rotulo, janela: O.areaUtil(sensor, pl.proporcao ?? 2.39, pl.anamorfico ?? 1), amostras, dados };
+  });
+  return gerarUsda({ titulo: p.titulo, fps, grupos, luzes, sol: s, cameras });
+}
+
+$('exportarUsd').addEventListener('click', () => baixar(new Blob([usdDosPlanos()], { type: 'model/vnd.usda' }), 'previs.usda'));
 $('exportarOtio').addEventListener('click', () => baixar(new Blob([otioDosPlanos()], { type: 'application/json' }), 'storyboard.otio'));
 $('verOrdem').addEventListener('click', () => { $('ordem').hidden = !$('ordem').hidden; if (!$('ordem').hidden) mostrarOrdem(); });
 $('exportarCsv').addEventListener('click', () => baixar(new Blob([csv()], { type: 'text/csv' }), 'lista-de-planos.csv'));

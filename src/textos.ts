@@ -67,6 +67,7 @@ export const TEXTOS: Dicionario = {
   forma: { pt: 'Forma', en: 'Shape' }, 'forma-caixa': { pt: 'Caixa', en: 'Box' }, 'forma-mesa': { pt: 'Mesa', en: 'Table' }, 'forma-mesaPosta': { pt: 'Mesa posta', en: 'Set table' }, 'forma-cadeira': { pt: 'Cadeira', en: 'Chair' }, 'forma-luminaria': { pt: 'Luminária pendente', en: 'Pendant lamp' }, 'forma-cilindro': { pt: 'Cilindro deitado', en: 'Lying cylinder' }, 'forma-esfera': { pt: 'Esfera suspensa', en: 'Hanging sphere' },
   refTitulo: { pt: 'Quadro de referência', en: 'Reference frame' }, refDica: { pt: 'Coloque um quadro de um filme e monte a câmera até o set bater com ele. A imagem fica só neste navegador.', en: 'Add a frame from a film and set the camera until the set matches it. The image stays in this browser.' },
   refEscolher: { pt: 'Escolher imagem', en: 'Choose image' }, refModo: { pt: 'Mostrar', en: 'Show' }, 'ref-lado': { pt: 'Lado a lado', en: 'Side by side' }, 'ref-sobre': { pt: 'Sobre o set', en: 'Over the set' }, refOpacidade: { pt: 'Opacidade', en: 'Opacity' }, refRuim: { pt: 'Não deu para abrir essa imagem.', en: 'That image could not be opened.' },
+  chao: { pt: 'Chão', en: 'Floor' },
   inventor: { pt: 'Inventor', en: 'Inventor' }, robo: { pt: 'Robô', en: 'Robot' }, capsula: { pt: 'Cápsula', en: 'Capsule' }, esfera: { pt: 'Esfera', en: 'Sphere' }, parede: { pt: 'Parede', en: 'Wall' },
   cadeira: { pt: 'Cadeira', en: 'Chair' }, pendente: { pt: 'Pendente', en: 'Pendant' }, janelaLuz: { pt: 'Janela', en: 'Window' },
   plantaDeLuz: { pt: 'Planta de luz', en: 'Lighting plan' },

@@ -17,6 +17,12 @@ Os projetos das quatro ferramentas ficam na **[central do Lumière](https://anac
 
 Faz parte do **[Projeto Lumière](https://anac-borba.github.io/projeto-lumiere/)**: as quatro ferramentas compartilham um arquivo de projeto `.lumiere` e a biblioteca de cor [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote). Interface em português e inglês, modo claro e escuro, funciona offline. Código em TypeScript.
 
+## Cena em USD
+
+O botão **.usda** exporta o set, os atores, as luzes e uma câmera animada por plano no formato que estúdios usam para passar cenas de um programa a outro (Universal Scene Description). Os planos ficam em sequência na linha do tempo, com a mesma duração do `.otio`.
+
+A cada mudança, a biblioteca oficial do USD abre o arquivo que a página exportou, roda as regras de validação dela e compara posição, direção e ângulo de cada câmera com o projeto (`tests/conferir_usd.py`). No Blender, o enquadramento sai igual ao da página. A força das luzes é aproximada e pede um ajuste de exposição.
+
 ## Add-on do Blender
 
 A pasta `blender/` tem um add-on que importa um projeto `.lumiere` para o Blender (3.6 ou mais novo). Ele cria uma câmera para cada plano, com a mesma lente, o mesmo sensor e o movimento animado, coloca os atores, os objetos e as luzes da planta de luz com a temperatura de cor certa e mirando o mesmo ponto, e põe marcadores na linha do tempo que trocam de câmera a cada plano.
