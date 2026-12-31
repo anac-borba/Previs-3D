@@ -85,6 +85,17 @@ if os.environ.get('LUMIERE_RENDER'):
     cena.render.filepath = os.environ['LUMIERE_RENDER']
     bpy.ops.render.render(write_still=True)
 
+usd = aqui / 'previs.usda'
+if hasattr(bpy.types, 'WM_OT_usd_import') or 'usd_import' in dir(bpy.ops.wm):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon.register() if not hasattr(bpy.types, 'IMPORT_SCENE_OT_lumiere_usd') else None
+    conferir(bpy.ops.import_scene.lumiere_usd(filepath=str(usd)) == {'FINISHED'}, 'importar o .usda')
+    sol = next(o for o in bpy.data.objects if o.type == 'LIGHT' and o.data.type == 'SUN')
+    conferir(abs(sol.data.energy - 6.28319) < 1e-3, f'força do sol: {sol.data.energy}')
+    conferir(abs(math.degrees(sol.data.angle) - 0.53) < 1e-3, f'tamanho do sol: {math.degrees(sol.data.angle)}')
+    fundo = next(n for n in bpy.context.scene.world.node_tree.nodes if n.type == 'BACKGROUND')
+    conferir(abs(fundo.inputs[1].default_value - 0.45) < 1e-6, 'luz ambiente')
+
 addon.unregister()
 if falhas:
     print('FALHOU:\n' + '\n'.join(falhas))

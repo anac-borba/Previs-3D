@@ -1,0 +1,75 @@
+#usda 1.0
+(
+    defaultPrim = "Cena"
+    doc = "Teste · Previs 3D, Projeto Lumière"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 1
+    endTimeCode = 1
+    timeCodesPerSecond = 24
+    framesPerSecond = 24
+)
+
+def Xform "Cena" (kind = "assembly")
+{
+    def Scope "Set"
+    {
+    }
+    def Scope "Luzes"
+    {
+        def SphereLight "Principal" (
+            prepend apiSchemas = ["ShapingAPI"]
+            displayName = "Principal"
+        )
+        {
+            bool inputs:enableColorTemperature = 1
+            float inputs:colorTemperature = 5600
+            float inputs:intensity = 1050.25682
+            float inputs:radius = 0.12
+            float inputs:shaping:cone:angle = 30
+            float inputs:shaping:cone:softness = 0.45
+            double3 xformOp:translate = (2, 3, 2)
+            float3 xformOp:rotateZXY = (-35.26439, 45, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZXY"]
+        }
+        def DistantLight "Sol"
+        {
+            bool inputs:enableColorTemperature = 1
+            float inputs:colorTemperature = 5600
+            float inputs:intensity = 6.28319
+            float inputs:angle = 0.53
+            bool inputs:normalize = 1
+            float3 xformOp:rotateZXY = (-54.73561, 45, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateZXY"]
+        }
+        def DomeLight "Ambiente"
+        {
+            color3f inputs:color = (0.47, 0.48, 0.5)
+            float inputs:intensity = 0.45
+        }
+    }
+    def Scope "Cameras"
+    {
+        def Camera "a" (
+            displayName = "1 · Close"
+            customData = {
+                dictionary lumiere = {
+                    int inicio = 1
+                    int fim = 1
+                    string plano = "a"
+                    double setup = 1
+                }
+            }
+        )
+        {
+            float focalLength = 0.35
+            float horizontalAperture = 0.2489
+            float verticalAperture = 0.1041
+            float2 clippingRange = (0.05, 200)
+            token projection = "perspective"
+            double3 xformOp:translate = (0, 1.5, 4)
+            float3 xformOp:rotateZXY = (-5, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZXY"]
+        }
+    }
+}

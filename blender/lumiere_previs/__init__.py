@@ -1,9 +1,9 @@
 bl_info = {
     "name": "Lumière Previs",
     "author": "Ana Clara Alcântara",
-    "version": (2, 5, 0),
+    "version": (2, 6, 0),
     "blender": (3, 6, 0),
-    "location": "Arquivo > Importar > Projeto Lumière (.lumiere)",
+    "location": "Arquivo > Importar > Projeto Lumière (.lumiere) ou Previs em USD (.usda)",
     "description": "Importa a cena da Previs 3D do Projeto Lumière: câmeras de cada plano com lente e sensor, movimentos, atores, objetos e a planta de luz",
     "doc_url": "https://anac-borba.github.io/projeto-lumiere/",
     "category": "Import-Export",
@@ -11,6 +11,7 @@ bl_info = {
 
 import json
 import math
+import re
 import struct
 from array import array
 from pathlib import Path
@@ -307,6 +308,67 @@ def importar(caminho, ctx, criar_marcadores=True, escala_watts=250.0):
     return {'planos': len(cameras), 'itens': len(previs.get('itens', []))}
 
 
+
+def luzes_do_usd(texto):
+    """O sol e a luz ambiente como estão escritos no .usda da Previs."""
+    def bloco(tipo):
+        achado = re.search(tipo + r' "[^"]*"\s*\{(.*?)\n\s*\}', texto, re.S)
+        return achado and achado.group(1)
+    def numero(b, nome):
+        return float(re.search(re.escape(nome) + r' = ([-\d.e]+)', b).group(1))
+    sol, ambiente = bloco('DistantLight'), bloco('DomeLight')
+    cor = ambiente and re.search(r'inputs:color = \(([^)]*)\)', ambiente)
+    return {
+        'sol': sol and {'forca': numero(sol, 'inputs:intensity'), 'angulo': numero(sol, 'inputs:angle')},
+        'ambiente': ambiente and {'forca': numero(ambiente, 'inputs:intensity'), 'cor': tuple(float(v) for v in cor.group(1).split(','))},
+    }
+
+
+def importar_usd(caminho, ctx):
+    """
+    Importa o .usda e acerta o que o Blender lê diferente da norma: o sol chega quatro vezes mais forte e com o dobro do tamanho.
+    Os valores vêm do arquivo, e não de uma divisão, para continuar certo se o Blender mudar.
+    """
+    texto = Path(caminho).read_text(encoding='utf-8', errors='replace')
+    if 'Previs 3D, Projeto Lumière' not in texto[:2000]:
+        raise ValueError('Este arquivo não veio da Previs. Use a importação de USD do próprio Blender.')
+    antes = set(bpy.data.objects)
+    if 'FINISHED' not in bpy.ops.wm.usd_import(filepath=str(caminho)):
+        raise ValueError('O Blender não conseguiu abrir este USD.')
+    novos = [o for o in bpy.data.objects if o not in antes]
+    luzes = luzes_do_usd(texto)
+    for o in novos:
+        if o.type == 'LIGHT' and o.data.type == 'SUN' and luzes['sol']:
+            o.data.energy = luzes['sol']['forca']
+            o.data.angle = math.radians(luzes['sol']['angulo'])
+    if luzes['ambiente']:
+        mundo = bpy.data.worlds.new('Lumière · ambiente')
+        mundo.use_nodes = True
+        fundo = next(n for n in mundo.node_tree.nodes if n.type == 'BACKGROUND')
+        fundo.inputs[0].default_value = (*luzes['ambiente']['cor'], 1)
+        fundo.inputs[1].default_value = luzes['ambiente']['forca']
+        ctx.scene.world = mundo
+    return {'cameras': sum(o.type == 'CAMERA' for o in novos), 'luzes': sum(o.type == 'LIGHT' for o in novos)}
+
+
+class ImportarPrevisUsd(bpy.types.Operator, ImportHelper):
+    """Importa o .usda da Previs 3D com o sol e a luz ambiente na força certa"""
+    bl_idname = 'import_scene.lumiere_usd'
+    bl_label = 'Importar USD da Previs'
+    bl_options = {'REGISTER', 'UNDO'}
+    filename_ext = '.usda'
+    filter_glob: StringProperty(default='*.usda', options={'HIDDEN'})
+
+    def execute(self, context):
+        try:
+            r = importar_usd(self.filepath, context)
+        except (OSError, ValueError, AttributeError, RuntimeError) as e:
+            self.report({'ERROR'}, str(e))
+            return {'CANCELLED'}
+        self.report({'INFO'}, f"{r['cameras']} câmeras e {r['luzes']} luzes importadas")
+        return {'FINISHED'}
+
+
 class ImportarLumiere(bpy.types.Operator, ImportHelper):
     """Importa um projeto .lumiere da Previs 3D"""
     bl_idname = 'import_scene.lumiere'
@@ -329,13 +391,16 @@ class ImportarLumiere(bpy.types.Operator, ImportHelper):
 
 def menu(self, context):
     self.layout.operator(ImportarLumiere.bl_idname, text='Projeto Lumière (.lumiere)')
+    self.layout.operator(ImportarPrevisUsd.bl_idname, text='Previs do Lumière em USD (.usda)')
 
 
 def register():
     bpy.utils.register_class(ImportarLumiere)
+    bpy.utils.register_class(ImportarPrevisUsd)
     bpy.types.TOPBAR_MT_file_import.append(menu)
 
 
 def unregister():
     bpy.types.TOPBAR_MT_file_import.remove(menu)
+    bpy.utils.unregister_class(ImportarPrevisUsd)
     bpy.utils.unregister_class(ImportarLumiere)

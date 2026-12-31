@@ -17,7 +17,7 @@ Part of **[The Lumière project](https://anac-borba.github.io/en/projeto-lumiere
 
 ## Scene in USD
 
-The **.usda** button exports the set, the actors, the lights and one animated camera per shot in Universal Scene Description, the format studios use to move scenes between programs. On every change, the official USD library opens the exported file, runs its validators and compares each camera with the project. Spotlight strength matches the page: on a white wall rendered in Blender the difference was 2%. The sun follows the USD spec, but Blender reads it four times stronger.
+The **.usda** button exports the set, the actors, the lights and one animated camera per shot in Universal Scene Description, the format studios use to move scenes between programs. On every change, the official USD library opens the exported file, runs its validators and compares each camera with the project. Spotlight strength matches the page: on a white wall rendered in Blender the difference was 2%. The sun follows the USD spec, but Blender reads it four times stronger and twice as wide: the add-on's "Previs do Lumière em USD" option imports it right.
 
 ## Blender add-on
 
