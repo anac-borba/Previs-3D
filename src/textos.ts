@@ -172,6 +172,7 @@ export const TEXTOS: Dicionario = {
   "somTirar": { pt: "Tirar o som", en: "Remove sound" },
   "somRuim": { pt: "Não deu para ler esse áudio. Tente MP3 ou WAV.", en: "That audio could not be read. Try MP3 or WAV." },
   "somNaoGuardou": { pt: "O som toca agora, mas este navegador não deixou guardá-lo para depois.", en: "The sound plays now, but this browser did not allow keeping it for later." },
+  modeloNaoGuardou: { pt: 'O modelo aparece agora, mas este navegador não deixou guardá-lo para depois.', en: 'The model shows now, but this browser did not allow keeping it for later.' },
   abrirAnimatic: { pt: 'Animatic', en: 'Animatic' },
   animaticTocar: { pt: 'Tocar', en: 'Play' }, animaticPausar: { pt: 'Pausar', en: 'Pause' },
   animaticGravar: { pt: 'Baixar vídeo', en: 'Download video' }, animaticParar: { pt: 'Cancelar', en: 'Cancel' },

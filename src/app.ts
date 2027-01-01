@@ -1214,7 +1214,7 @@ $('arquivoModelo').addEventListener('change', async (e) => {
   if (f.size > LIMITE_MB * 1048576) { avisar(t('modeloGrande', { n: LIMITE_MB })); return; }
   try {
     const m = await lerModelo(f), id = novoId('m'), alto = m.userData.altura as number;
-    await guardar(`modelo:${id}`, f);
+    await guardar(`modelo:${id}`, f).catch(() => avisar(t('modeloNaoGuardou'), 7000));
     esquecer(id);
     historico.registrar();
     adicionar('objeto', { nome: f.name.replace(/\.[^.]+$/, '').slice(0, 40), modelo: id, altura: +Math.max(0.1, Math.min(3, alto)).toFixed(2), x: 0, z: 0 });
