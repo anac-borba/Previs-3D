@@ -110,6 +110,7 @@ export const TEXTOS: Dicionario = {
   set: { pt: 'Set', en: 'Set' },
   recebeuComLente: { pt: 'Quadro do Analisador ao lado do set, com a lente estimada de {f} mm. Desfazer volta à cena de antes.', en: 'Frame from the Analyzer next to the set, with the estimated {f} mm lens. Undo brings back the previous scene.' },
   recebeuSemLente: { pt: 'Quadro do Analisador ao lado do set. Estime a lente lá para a câmera já vir com ela.', en: 'Frame from the Analyzer next to the set. Estimate the lens there to bring it along.' },
+  microQuatroTercos: { pt: 'Micro Quatro Terços', en: 'Micro Four Thirds' },
   abrirAnimatic: { pt: 'Animatic', en: 'Animatic' },
   animaticTocar: { pt: 'Tocar', en: 'Play' }, animaticPausar: { pt: 'Pausar', en: 'Pause' },
   animaticGravar: { pt: 'Baixar vídeo', en: 'Download video' }, animaticParar: { pt: 'Cancelar', en: 'Cancel' },

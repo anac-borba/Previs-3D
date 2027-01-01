@@ -262,9 +262,9 @@ test('desfazer, refazer, duplicar e cena vazia, com botão e com teclado', { tim
   } finally { await b.close(); servidor.close(); }
 });
 
-test('animatic: toca os planos em sequência, guarda a duração e baixa o vídeo', { timeout: 180000, skip: NAVEGADOR !== 'chromium' }, async () => {
+test('animatic: toca os planos em sequência, guarda a duração e baixa o vídeo', { timeout: 240000 }, async () => {
   const servidor = await servir('site');
-  const b = await pw.chromium.launch({ ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] });
+  const b = await pw[NAVEGADOR].launch(NAVEGADOR === 'chromium' ? { ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] } : {});
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1300, height: 760 }, acceptDownloads: true }), erros = [];
     p.on('pageerror', (e) => erros.push(e.message));
@@ -303,9 +303,9 @@ test('animatic: toca os planos em sequência, guarda a duração e baixa o víde
   } finally { await b.close(); servidor.close(); }
 });
 
-test('recebe do Analisador o quadro com a lente, e desfazer volta à cena de antes', { skip: NAVEGADOR !== 'chromium' }, async () => {
+test('recebe do Analisador o quadro com a lente, e desfazer volta à cena de antes', { timeout: 120000 }, async () => {
   const servidor = await servir('site');
-  const b = await pw.chromium.launch({ ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] });
+  const b = await pw[NAVEGADOR].launch(NAVEGADOR === 'chromium' ? { ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] } : {});
   try {
     const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1300, height: 760 } }), url = `http://localhost:${servidor.address().port}/`;
     await p.goto(url);

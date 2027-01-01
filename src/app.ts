@@ -388,7 +388,7 @@ const REGUAS = [
 
 function preencherSelects() {
   const camSel = $<HTMLSelectElement>('sensor');
-  camSel.innerHTML = `<optgroup label="${t('camerasCinema')}">${O.CAMERAS.map((c) => `<option value="${c.id}">${c.nome}</option>`).join('')}</optgroup><optgroup label="${t('formatos')}">${Object.keys(O.SENSORES).map((n) => `<option value="${n}">${n}</option>`).join('')}</optgroup>`;
+  camSel.innerHTML = `<optgroup label="${t('camerasCinema')}">${O.CAMERAS.map((c) => `<option value="${c.id}">${c.nome}</option>`).join('')}</optgroup><optgroup label="${t('formatos')}">${Object.keys(O.SENSORES).map((n) => `<option value="${n}">${n === 'Micro Quatro Terços' ? t('microQuatroTercos') : n}</option>`).join('')}</optgroup>`;
   $<HTMLSelectElement>('lente').innerHTML = O.LENTES.map((l) => `<option value="${l.id}">${l.id === 'livre' ? t('zoomLivre') : l.nome}</option>`).join('');
   $<HTMLSelectElement>('proporcao').innerHTML = Object.keys(O.PROPORCOES).map((n) => `<option>${n}</option>`).join('');
   $<HTMLSelectElement>('lugar').innerHTML = Object.keys(LUGARES).map((k) => `<option value="${k}">${t('lugar-' + k)}</option>`).join('') + `<option value="outro">${t('lugar-outro')}</option>`;
