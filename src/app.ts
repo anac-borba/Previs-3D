@@ -6,6 +6,8 @@ import { shootingOrder, toOtio } from 'cor-cinema';
 import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEuropeu, hhmm } from './sol';
 import { gerarPdf, dataUrlParaBytes } from './pdf';
 import { alturaDaCabeca, carregarAtores, corpoDe, criarAtor, criarObjeto, poseDe, CORPOS, FORMAS, PELE, POSES, type Corpo, type Forma, type PoseAtor } from './figuras';
+import { criarAnimatic } from './animatic';
+import { duracaoDe } from './sequencia';
 import { criarHistorico } from './historico';
 import { criarRegua, focal, linear } from './regua';
 import { ALCANCE, QUEDA, gerarUsda, nomeador, type GrupoUsd, type LuzUsd } from './usd';
@@ -63,7 +65,7 @@ let selecionado: number | null = null;
 let leitura: { fov: ReturnType<typeof O.campoDeVisao>; ff: number; sujeito: { nome: string; distancia: number; plano: string | null } | null; sol: { elevacao: number; azimute: number; fase: string } | null } | null = null;
 let tocando = 0;
 
-iniciar({ ferramenta: 'previs', titulo: { pt: 'Previs 3D', en: '3D Previs' }, textos: TEXTOS, offline: './sw.js', aoTrocarIdioma: () => { preencherSelects(); desenharLista(); desenharProps(); desenharHud(); desenharStoryboard(obterProjeto()); mostrarDia(); } });
+iniciar({ ferramenta: 'previs', titulo: { pt: 'Previs 3D', en: '3D Previs' }, textos: TEXTOS, offline: './sw.js', aoTrocarIdioma: () => { animatic.traduzir(); preencherSelects(); desenharLista(); desenharProps(); desenharHud(); desenharStoryboard(obterProjeto()); mostrarDia(); } });
 
 const sensorDe = (id: string): O.Sensor => O.CAMERAS.find((c) => c.id === id)?.sensor ?? O.SENSORES[id] ?? O.SENSORES['Super 35'];
 const nomeDoSensor = (id: string) => O.CAMERAS.find((c) => c.id === id)?.nome ?? id;
@@ -636,8 +638,9 @@ function capturarQuadro() {
 }
 
 $('salvarPlano').addEventListener('click', () => {
-  const l = leitura!, c = estado.camera, p = obterProjeto();
-  const { inicio, fim, duracao } = estado.movimento;
+  const { inicio, fim, duracao } = estado.movimento, agora = { ...estado.camera };
+  if (inicio && fim) { Object.assign(estado.camera, inicio); atualizarCamera(); }
+  const l = leitura!, c = { ...estado.camera }, p = obterProjeto();
   const plano: Plano = {
     id: novoId('plano'),
     nome: `${t('plano')} ${p.planos.length + 1}`,
@@ -649,6 +652,7 @@ $('salvarPlano').addEventListener('click', () => {
     movimento: inicio && fim ? { posicao: [fim.x, fim.altura, fim.z], rotacao: [fim.pan, fim.tilt, fim.roll], focal: fim.focal, duracao } : null,
     quadro: capturarQuadro(),
   };
+  if (inicio && fim) { Object.assign(estado.camera, agora); atualizarCamera(); }
   atualizarProjeto(addToProject(p, 'planos', plano));
   $('storyboard').scrollLeft = 1e6;
 });
@@ -662,6 +666,8 @@ function legenda(p: Plano) {
 }
 const proporcaoTexto = (v?: number) => Object.entries(O.PROPORCOES).find(([, x]) => Math.abs(x - (v ?? 0)) < 0.01)?.[0] ?? (v ? v.toFixed(2) + ':1' : '');
 
+const tituloDoPlano = (pl: Plano, i: number) => `${i + 1}. ${/^(Plano|Shot) \d+$/.test(pl.nome) ? [nomePlano(pl.tipo ?? null), pl.sujeito].filter(Boolean).join(', ') : pl.nome}`;
+
 function desenharStoryboard(p: Projeto) {
   const sb = $('storyboard');
   const planos = p.planos.filter((x) => x.quadro);
@@ -670,7 +676,7 @@ function desenharStoryboard(p: Projeto) {
     const d = document.createElement('div');
     d.className = 'cartao';
     d.title = [t('voltarEnquadramento'), ...legenda(pl)].join('\n');
-    d.innerHTML = `<img src="${imagem(pl.quadro)}" alt=""><div><button class="x" title="${t('remover')}">×</button><b>${i + 1}. ${esc(/^(Plano|Shot) \d+$/.test(pl.nome) ? [nomePlano(pl.tipo ?? null), pl.sujeito].filter(Boolean).join(', ') : pl.nome)}</b><small>${esc(legenda(pl)[0])}</small></div>`;
+    d.innerHTML = `<img src="${imagem(pl.quadro)}" alt=""><div><button class="x" title="${t('remover')}">×</button><b>${esc(tituloDoPlano(pl, i))}</b><small>${esc(legenda(pl)[0])}</small></div>`;
     d.onclick = (e) => {
       if ((e.target as HTMLElement).classList.contains('x')) { if (confirm(t('confirmarPlano'))) atualizarProjeto(removeFromProject(obterProjeto(), 'planos', pl.id)); return; }
       if (pl.posicao && pl.rotacao) {
@@ -680,7 +686,7 @@ function desenharStoryboard(p: Projeto) {
     };
     sb.appendChild(d);
   });
-  ($('exportarPdf') as HTMLButtonElement).disabled = !planos.length;
+  ($('exportarPdf') as HTMLButtonElement).disabled = ($('abrirAnimatic') as HTMLButtonElement).disabled = !planos.length;
   ($('exportarCsv') as HTMLButtonElement).disabled = !planos.length;
   ($('exportarOtio') as HTMLButtonElement).disabled = !planos.length;
   ($('exportarUsd') as HTMLButtonElement).disabled = !planos.length;
@@ -725,11 +731,13 @@ function csv() {
   return '\ufeff' + linhas.map((l) => l.map((c) => (/[;",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(';')).join('\r\n');
 }
 
+const duracaoDoPlano = (pl: Plano) => duracaoDe(pl, obterProjeto().extras?.duracoes);
+
 function otioDosPlanos() {
   const { planos, ordem } = setups();
   let t = 0;
   const trechos = planos.map((pl, i) => {
-    const d = pl.movimento?.duracao ?? 3, ini = t; t += d;
+    const d = duracaoDoPlano(pl), ini = t; t += d;
     return { inicio: ini, fim: t, nome: `${i + 1} · ${nomePlano(pl.tipo ?? null)}`, notas: pl.notas || undefined, metadados: { plano: pl.id, setup: ordem.find((s) => s.planos.includes(pl.id))?.numero, focal: pl.focal, lente: pl.lente, sujeito: pl.sujeito, luzes: (pl.luzes ?? []).map((l) => `${l.tipo} ${l.kelvin}K`) } };
   });
   return toOtio(trechos, { nome: obterProjeto().titulo, fps: 24 });
@@ -764,7 +772,7 @@ function usdDosPlanos() {
   const cameras = planos.filter((pl) => pl.posicao && pl.rotacao).map((pl) => {
     const i = planos.indexOf(pl), focal = pl.focal ?? 35, m = pl.movimento;
     const sensor: O.Sensor = pl.sensor ? [pl.sensor.largura, pl.sensor.altura] : O.SENSORES['Super 35'];
-    const de = [...pl.posicao!, ...pl.rotacao!, focal], ate = m ? [...m.posicao, ...m.rotacao, m.focal ?? focal] : de, quadros = Math.max(1, Math.round((m?.duracao ?? 3) * fps));
+    const de = [...pl.posicao!, ...pl.rotacao!, focal], ate = m ? [...m.posicao, ...m.rotacao, m.focal ?? focal] : de, quadros = Math.max(1, Math.round(duracaoDoPlano(pl) * fps));
     const amostras = Array.from({ length: quadros }, (_, q) => {
       const [x, y, z, pan, tilt, roll, f] = O.interpolarMovimento(de, ate, quadros > 1 ? q / (quadros - 1) : 0);
       return { posicao: [x, y, z] as [number, number, number], rotacao: [pan, tilt, roll] as [number, number, number], focal: f };
@@ -776,6 +784,41 @@ function usdDosPlanos() {
   });
   return gerarUsda({ titulo: p.titulo, fps, grupos, luzes, sol: s, cameras, ambiente: { cor: hemisferio.color.clone().lerp(hemisferio.groundColor, 0.5).toArray() as [number, number, number], intensidade: hemisferio.intensity } });
 }
+
+const camAnimatic = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
+const telaDoPlano = document.createElement('canvas');
+let rAnimatic: any = null;
+
+const animatic = criarAnimatic({
+  planos: () => obterProjeto().planos.filter((x) => x.quadro),
+  escolhidas: () => obterProjeto().extras?.duracoes,
+  mudarDuracao: (pl, s) => {
+    const p = obterProjeto();
+    atualizarProjeto(pl.movimento
+      ? { ...p, planos: p.planos.map((x) => (x.id === pl.id ? { ...x, movimento: { ...x.movimento!, duracao: s } } : x)) }
+      : { ...p, extras: { ...(p.extras ?? {}), duracoes: { ...((p.extras?.duracoes as object) ?? {}), [pl.id]: s } } });
+  },
+  titulo: tituloDoPlano,
+  dados: (pl) => legenda(pl)[0],
+  desenharPlano: (pl, fracao, largura, altura) => {
+    if (!$('sem3d').hidden) return null;
+    if (!rAnimatic) { rAnimatic = criarRenderer(telaDoPlano); rAnimatic.setPixelRatio(1); }
+    const focal = pl.focal ?? 35, m = pl.movimento!, de = [...pl.posicao!, ...pl.rotacao!, focal], ate = [...m.posicao, ...m.rotacao, m.focal ?? focal];
+    const [x, y, z, pan, tilt, roll, f] = O.interpolarMovimento(de, ate, fracao), sensor: O.Sensor = pl.sensor ? [pl.sensor.largura, pl.sensor.altura] : O.SENSORES['Super 35'];
+    camAnimatic.position.set(x, y, z);
+    camAnimatic.rotation.set(rad(tilt), rad(pan), rad(roll), 'YXZ');
+    camAnimatic.aspect = largura / altura;
+    camAnimatic.fov = O.campoDeVisao(f, sensor, largura / altura, pl.anamorfico ?? 1).vertical;
+    camAnimatic.updateProjectionMatrix();
+    if (telaDoPlano.width !== largura || telaDoPlano.height !== altura) rAnimatic.setSize(largura, altura, false);
+    rAnimatic.render(cena, camAnimatic);
+    return telaDoPlano;
+  },
+  nomeDoArquivo: () => 'animatic',
+  aoAbrir: () => { $('vistas').classList.add('atras'); },
+  aoFechar: () => { $('vistas').classList.remove('atras'); rAnimatic?.dispose(); rAnimatic?.forceContextLoss(); rAnimatic = null; },
+});
+$('abrirAnimatic').addEventListener('click', () => (animatic.aberto() ? undefined : void animatic.abrir()));
 
 $('exportarUsd').addEventListener('click', () => baixar(new Blob([usdDosPlanos()], { type: 'model/vnd.usda' }), 'previs.usda'));
 $('exportarOtio').addEventListener('click', () => baixar(new Blob([otioDosPlanos()], { type: 'application/json' }), 'storyboard.otio'));
@@ -813,7 +856,7 @@ $('refazer').addEventListener('click', () => passo(historico.refazer));
 addEventListener('keydown', (e) => {
   const alvo = e.target as HTMLElement, tecla = e.key.toLowerCase();
   const escrevendo = alvo.matches('textarea, select, [contenteditable], input:not([type=range]):not([type=checkbox]):not([type=color])');
-  if (escrevendo || e.altKey) return;
+  if (escrevendo || e.altKey || animatic.aberto()) return;
   if (e.ctrlKey || e.metaKey) {
     if (tecla === 'z') passo(e.shiftKey ? historico.refazer : historico.desfazer);
     else if (tecla === 'y') passo(historico.refazer);
@@ -958,7 +1001,7 @@ desenharStoryboard(obterProjeto());
 mostrarReferencia();
 redimensionar();
 historico.reiniciar();
-const laco = () => { rSet.render(cena, camSet); rCam.render(cena, camFilme); requestAnimationFrame(laco); };
+const laco = () => { if (!animatic.aberto()) { rSet.render(cena, camSet); rCam.render(cena, camFilme); } requestAnimationFrame(laco); };
 laco();
 (window as any).__previs = { estado, atualizarCamera, sincronizarControles };
 document.documentElement.dataset.pronto = idiomaAtual();

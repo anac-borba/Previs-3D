@@ -261,3 +261,44 @@ test('desfazer, refazer, duplicar e cena vazia, com botão e com teclado', { tim
     assert.deepEqual(erros, []);
   } finally { await b.close(); servidor.close(); }
 });
+
+test('animatic: toca os planos em sequência, guarda a duração e baixa o vídeo', { timeout: 180000, skip: NAVEGADOR !== 'chromium' }, async () => {
+  const servidor = await servir('site');
+  const b = await pw.chromium.launch({ ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] });
+  try {
+    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1300, height: 760 }, acceptDownloads: true }), erros = [];
+    p.on('pageerror', (e) => erros.push(e.message));
+    await p.goto(`http://localhost:${servidor.address().port}/`);
+    await p.waitForSelector('html[data-pronto]');
+    assert.ok(await p.isDisabled('#abrirAnimatic'));
+    await p.click('#salvarPlano');
+    await p.click('[data-painel=movimento]');
+    await p.click('#marcarInicio');
+    await p.fill('#pan', '30'); await p.dispatchEvent('#pan', 'input');
+    await p.click('#marcarFim');
+    await p.fill('#duracao', '1'); await p.dispatchEvent('#duracao', 'change');
+    await p.click('#salvarPlano');
+    const projeto = () => p.evaluate(() => JSON.parse(localStorage.getItem('lumiere:projeto')));
+    await p.waitForFunction(() => JSON.parse(localStorage.getItem('lumiere:projeto') ?? '{}').planos?.length === 2);
+    const movido = (await projeto()).planos[1];
+    assert.deepEqual([movido.rotacao[0], movido.movimento.rotacao[0]], [0, 30], 'o plano começa no início do movimento, não no fim');
+    assert.equal(await p.textContent('#oPan'), '30°', 'salvar não tira a câmera do lugar');
+    await p.click('[data-painel=movimento]');
+
+    await p.click('#abrirAnimatic');
+    assert.match(await p.textContent('#relogioAnimatic'), /0:00 \/ 0:04/);
+    await p.fill('#duracaoAnimatic', '1'); await p.dispatchEvent('#duracaoAnimatic', 'change');
+    assert.match(await p.textContent('#relogioAnimatic'), /\/ 0:02/);
+    await p.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('lumiere:projeto')).extras.duracoes ?? {})[0] === 1);
+    await p.click('#tocarAnimatic');
+    await p.waitForFunction(() => document.querySelector('#faixasAnimatic i:nth-child(2)').classList.contains('atual'));
+    await p.waitForFunction(() => document.getElementById('tocarAnimatic').textContent === 'Tocar');
+    const espera = p.waitForEvent('download');
+    await p.click('#gravarAnimatic');
+    assert.match((await espera).suggestedFilename(), /^animatic\.(mp4|webm)$/);
+    await p.focus('#tempoAnimatic');
+    await p.keyboard.press('Escape');
+    assert.ok(!(await p.isVisible('#animatic')));
+    assert.deepEqual(erros, []);
+  } finally { await b.close(); servidor.close(); }
+});

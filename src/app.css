@@ -14,6 +14,7 @@ main.app{display:grid;grid-template-rows:auto minmax(300px,1fr) auto auto auto a
 .regua input{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 .regua:has(input:focus-visible){outline:2px solid var(--acento);outline-offset:3px}
 .leitura select option,.leitura select optgroup{font-size:15px;font-weight:400;background:var(--painel);color:var(--texto)}
+.vistas.atras{visibility:hidden}
 .vistas{position:relative;min-height:0;background:#000;overflow:hidden}
 .vista{position:absolute;overflow:hidden;background:#000}
 .vista canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -61,16 +62,33 @@ input[type=color].largura-total{width:100%;height:28px;background:none;border:0;
 #lista li:hover{background:var(--painel)}
 #lista li.sel{background:var(--painel2)}
 #lista i{width:10px;height:10px;flex:none}
-.barra{display:flex;align-items:center;justify-content:space-between;gap:10px 24px;padding:0 28px;flex-wrap:wrap}
-.abas{display:flex;gap:24px}
+.barra{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;padding:0 28px;flex-wrap:wrap}
+.abas{display:flex;gap:18px}
 .abas button{border:0;background:none;padding:14px 0;color:var(--suave)}
 .abas button:hover:enabled{background:none;color:var(--texto)}
 .abas button[aria-expanded=true]{color:var(--texto);font-weight:650;box-shadow:inset 0 2px var(--texto)}
-.saidas{display:flex;flex-wrap:wrap;gap:8px}
+.saidas{display:flex;flex-wrap:wrap;gap:6px}
 #ordem{padding:6px 28px 10px;color:var(--suave)}
 #ordem p{margin:0 0 6px}
 #ordem ol{margin:0;padding-left:18px;display:flex;flex-wrap:wrap;gap:4px 22px}
 #ordem b{color:var(--texto)}
+#animatic{position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:minmax(0,1fr) auto auto;background:#000;color:#f2f2f2;--texto:#f2f2f2;--suave:#b4b4b4;--painel2:#222;--linha:rgba(255,255,255,.2);--acento:#f2f2f2;--sobre-acento:#000;color-scheme:dark}
+#animatic[hidden]{display:none}
+.cinema{display:grid;place-items:center;min-height:0;padding:20px 28px 12px;container-type:size}
+#telaAnimatic{display:block;width:min(100cqw,calc(100cqh*var(--ar,2.39)));height:auto}
+.linha-animatic{position:relative;height:34px;margin:0 28px}
+#faixasAnimatic{display:flex;gap:2px;height:100%}
+#faixasAnimatic i{flex:1 1 0;min-width:0;overflow:hidden;background:#222;color:#b4b4b4;font-style:normal;font-size:14px;line-height:34px;padding-left:9px}
+#faixasAnimatic i.atual{background:#3a3a3a;color:#fff}
+#ponteiroAnimatic{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.linha-animatic input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.linha-animatic:has(input:focus-visible){outline:2px solid #fff;outline-offset:6px}
+.comandos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:16px 28px 22px}
+.comandos .fim{display:flex;gap:8px;margin-left:auto}
+#relogioAnimatic{font-variant-numeric:tabular-nums;min-width:92px}
+.duracao,.opcao{display:flex;align-items:center;gap:8px;color:var(--suave)}
+.duracao span:first-child{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duracao input{width:66px;background:#222;color:#f2f2f2;border:0;padding:6px 8px}
 #storyboard{padding:4px 28px 16px;display:flex;gap:14px;overflow-x:auto;min-height:150px;align-items:flex-start}
 #storyboard .vazio{color:var(--suave);align-self:center;max-width:70ch}
 .cartao{flex:none;width:212px;cursor:pointer}
@@ -80,4 +98,5 @@ input[type=color].largura-total{width:100%;height:28px;background:none;border:0;
 .cartao b{display:block;font-weight:600;padding-right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartao small{display:block;color:var(--suave);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartao .x{position:absolute;right:0;top:4px;border:0;padding:0 4px;color:var(--suave);background:none;font-size:18px;line-height:22px}
+@media (max-width:700px){.cinema,.comandos{padding-inline:18px}.linha-animatic{margin-inline:18px}.comandos .fim{margin-left:0;width:100%}.comandos .fim button{flex:1}}
 @media (max-width:1080px){main.app{height:auto}.leituras{overflow-x:auto;padding-inline:18px}.leitura{flex:none;width:112px}.leitura.larga{width:170px}.vistas{height:min(68vh,620px)}.vistas.comRef{height:min(68vh,420px)}.barra,#storyboard,#ordem{padding-inline:18px}.painel{padding-inline:18px}.dados{padding-inline:18px}#vSet,.trocada #vCam{inset:12px 12px auto auto;width:44vw;max-width:300px}.saidas{padding-bottom:12px}}
