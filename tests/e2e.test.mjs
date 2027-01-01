@@ -202,3 +202,62 @@ test('réguas da câmera: arrastar, soltar com impulso, limite, toque, teclado e
     assert.deepEqual(erros, []);
   } finally { await b.close(); servidor.close(); }
 });
+
+test('desfazer, refazer, duplicar e cena vazia, com botão e com teclado', { timeout: 120000 }, async () => {
+  const servidor = await servir('site');
+  const b = await pw[NAVEGADOR].launch(NAVEGADOR === 'chromium' ? { ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] } : {});
+  try {
+    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1300, height: 760 } }), erros = [];
+    p.on('pageerror', (e) => erros.push(e.message));
+    await p.goto(`http://localhost:${servidor.address().port}/`);
+    await p.waitForSelector('html[data-pronto]');
+    await p.waitForSelector('#vRef:not([hidden])');
+    const nomes = () => p.$$eval('#lista li', (l) => l.map((x) => x.textContent));
+    const inicio = await nomes();
+    assert.ok(await p.isDisabled('#desfazer') && await p.isDisabled('#refazer'));
+    await p.click('[data-painel=cena]');
+    assert.ok(await p.isDisabled('#remover'));
+
+    await p.click('#lista li:first-child');
+    await p.click('#remover');
+    assert.equal((await nomes()).length, inicio.length - 1);
+    await p.click('#desfazer');
+    assert.deepEqual(await nomes(), inicio);
+    assert.ok(await p.isVisible('#vRef'), 'o quadro de referência não some ao desfazer');
+    await p.click('#refazer');
+    assert.equal((await nomes()).length, inicio.length - 1);
+    await p.keyboard.press('Control+z');
+    assert.deepEqual(await nomes(), inicio);
+
+    await p.click('#lista li:first-child');
+    await p.keyboard.press('Control+d');
+    assert.equal((await nomes()).length, inicio.length + 1);
+    await p.keyboard.press('Delete');
+    assert.equal((await nomes()).length, inicio.length);
+
+    await p.click('#lista li:first-child');
+    await p.fill('#pNome', 'Rotwang');
+    await p.keyboard.press('Backspace');
+    assert.equal(await p.inputValue('#pNome'), 'Rotwan', 'apagar letra no nome não remove o ator');
+    await p.keyboard.press('Tab');
+    assert.ok((await nomes()).includes('Rotwan'));
+
+    await p.fill('#pan', '30'); await p.dispatchEvent('#pan', 'input');
+    await p.waitForTimeout(500);
+    await p.click('#desfazer');
+    assert.equal(await p.textContent('#oPan'), '0°');
+
+    await p.click('#cenaVazia');
+    assert.deepEqual(await nomes(), []);
+    assert.ok(!(await p.isVisible('#vRef')));
+    await p.click('#desfazer');
+    assert.equal((await nomes()).length, inicio.length);
+    assert.ok(await p.isVisible('#vRef'));
+
+    await p.click('#cenaVazia');
+    await p.waitForTimeout(900);
+    await p.reload(); await p.waitForSelector('html[data-pronto]');
+    assert.deepEqual(await nomes(), [], 'a cena vazia continua vazia depois de recarregar');
+    assert.deepEqual(erros, []);
+  } finally { await b.close(); servidor.close(); }
+});

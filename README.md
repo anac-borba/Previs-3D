@@ -1,10 +1,12 @@
 # Previs 3D
 
 [![Testes](https://github.com/anac-borba/Previs-3D/actions/workflows/testes.yml/badge.svg)](https://github.com/anac-borba/Previs-3D/actions/workflows/testes.yml)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-555)
 
 *Read in English: [README.en.md](README.en.md)*
+
+**Situação:** estável e completo. Daqui para a frente, só correções.
 
 Ferramenta de pré-visualização para cinema que roda no navegador. Você monta a cena, posiciona a câmera e vê o enquadramento exato que uma lente e um sensor reais produziriam. Cada plano salvo entra em um storyboard com os dados técnicos.
 
@@ -65,14 +67,14 @@ O add-on é testado dentro do Blender de verdade no CI (`blender/testes/testar_n
 
 ```mermaid
 flowchart LR
-  esc["Lente, sensor,<br/>proporção e distância"] --> opt["optica.js<br/>campo de visão e altura do quadro"]
+  esc["Lente, sensor,<br/>proporção e distância"] --> opt["optica.ts<br/>campo de visão e altura do quadro"]
   opt --> cena["Cena 3D<br/>Three.js"]
   cena --> set["Vista do set<br/>pirâmide de visão"]
   cena --> cam["Vista da câmera<br/>tarja e grade de terços"]
   cam --> sb["Storyboard em PNG"]
 ```
 
-A conta central está em [`optica.js`](optica.js):
+A conta central está em [`src/optica.ts`](src/optica.ts):
 
 - campo de visão: `2 · atan(dimensão do sensor / (2 · focal))`;
 - altura do quadro na distância `d`: `2 · d · tan(FOV vertical / 2)`;

@@ -6,6 +6,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Previs 3D · Projeto Lumière</title>
 <meta name="description" content="Planejamento de planos em 3D com câmeras e lentes reais, luz do sol pela data e hora, movimento de câmera e storyboard em PDF.">
+<meta property="og:title" content="Previs 3D · Projeto Lumière">
+<meta property="og:description" content="Planejamento de planos em 3D com câmeras e lentes reais, luz do sol pela data e hora, movimento de câmera e storyboard em PDF.">
+<meta property="og:image" content="https://anac-borba.github.io/Previs-3D/capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://anac-borba.github.io/Previs-3D/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://anac-borba.github.io/Previs-3D/">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="app.css">
@@ -31,7 +40,8 @@
       <div class="botoes"><button data-add="ator" data-t="addAtor"></button><button data-add="objeto" data-t="addObjeto"></button><button data-add="luz" data-t="addLuz"></button></div>
       <ul id="lista"></ul>
       <div id="props"></div>
-      <div class="botoes"><button id="mirar" data-t="mirar"></button><button id="remover" data-t="remover"></button></div>
+      <div class="botoes"><button id="mirar" data-t="mirar"></button><button id="duplicar" data-t="duplicar"></button><button id="remover" data-t="remover"></button></div>
+      <button id="cenaVazia" class="discreto" data-t="cenaVazia"></button>
       <p class="dica" data-t="dicaTexto"></p>
     </section>
     <section class="painel" id="painel-luz" hidden>
@@ -69,7 +79,10 @@
     <p class="dica" id="estadoMov"></p>
     </section>
   </div>
-  <div id="hud"></div>
+  <div class="dados"><div id="hud"></div><div class="historico">
+    <button type="button" id="desfazer" disabled data-t-aria="desfazer" data-t-title="desfazer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
+    <button type="button" id="refazer" disabled data-t-aria="refazer" data-t-title="refazer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 4 3.5 3.5L13 11m3-3.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
+  </div></div>
   <div class="barra">
     <div class="abas">
       <button type="button" data-painel="cena" aria-expanded="false" aria-controls="painel-cena" data-t="cenaTitulo"></button>

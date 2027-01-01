@@ -6,6 +6,7 @@ import { shootingOrder, toOtio } from 'cor-cinema';
 import { posicaoDoSol, faseDaLuz, direcaoNaCena, resumoDoDia, emHorarioDeVeraoEuropeu, hhmm } from './sol';
 import { gerarPdf, dataUrlParaBytes } from './pdf';
 import { alturaDaCabeca, carregarAtores, corpoDe, criarAtor, criarObjeto, poseDe, CORPOS, FORMAS, PELE, POSES, type Corpo, type Forma, type PoseAtor } from './figuras';
+import { criarHistorico } from './historico';
 import { criarRegua, focal, linear } from './regua';
 import { ALCANCE, QUEDA, gerarUsda, nomeador, type GrupoUsd, type LuzUsd } from './usd';
 import { TEXTOS } from './textos';
@@ -510,6 +511,7 @@ const CAMPOS: Record<Tipo, [keyof Item, string, number, number, number, string][
 function desenharProps() {
   const box = $('props');
   const it = estado.itens.find((i) => i.id === selecionado);
+  ['mirar', 'duplicar', 'remover'].forEach((b) => { ($(b) as HTMLButtonElement).disabled = !it; });
   if (!it) { box.innerHTML = ''; return; }
   let h = `<div class="campo"><label for="pNome">${t('nome')}</label><input type="text" id="pNome" value="${esc(it.nome)}" class="largura-total"></div>`;
   CAMPOS[it.tipo].forEach(([k, rot, min, max, passo, un]) => {
@@ -538,14 +540,40 @@ function atualizarItem(it: Item) {
   atualizarCamera(); salvarLocal();
 }
 document.querySelectorAll<HTMLElement>('[data-add]').forEach((b) => b.addEventListener('click', () => {
+  historico.registrar();
   const r = 1.5 + Math.random(), a = Math.random() * Math.PI * 2;
   adicionar(b.dataset.add as Tipo, { x: +(Math.cos(a) * r).toFixed(2), z: +(Math.sin(a) * r).toFixed(2) });
   atualizarCamera();
+  historico.registrar();
 }));
-$('remover').addEventListener('click', () => {
+function remover() {
+  if (!estado.itens.some((i) => i.id === selecionado)) return;
+  historico.registrar();
   estado.itens = estado.itens.filter((i) => i.id !== selecionado);
   selecionado = null;
   reconstruirCena(); atualizarCamera(); salvarLocal();
+  historico.registrar();
+}
+function duplicar() {
+  const it = estado.itens.find((i) => i.id === selecionado);
+  if (!it) return;
+  historico.registrar();
+  const { id, ...resto } = structuredClone(it);
+  adicionar(it.tipo, { ...resto, x: +(it.x + 0.5).toFixed(2), z: +(it.z + 0.3).toFixed(2) });
+  atualizarCamera();
+  historico.registrar();
+}
+$('remover').addEventListener('click', remover);
+$('duplicar').addEventListener('click', duplicar);
+$('cenaVazia').addEventListener('click', () => {
+  historico.registrar();
+  cenaDeExemplo = false;
+  selecionado = null;
+  estado.itens = [];
+  estado.referencia = null;
+  estado.movimento = { ...estado.movimento, inicio: null, fim: null };
+  tudoDeNovo(); salvarLocal();
+  historico.registrar();
 });
 
 const ray = new THREE.Raycaster();
@@ -644,7 +672,7 @@ function desenharStoryboard(p: Projeto) {
     d.title = [t('voltarEnquadramento'), ...legenda(pl)].join('\n');
     d.innerHTML = `<img src="${imagem(pl.quadro)}" alt=""><div><button class="x" title="${t('remover')}">×</button><b>${i + 1}. ${esc(/^(Plano|Shot) \d+$/.test(pl.nome) ? [nomePlano(pl.tipo ?? null), pl.sujeito].filter(Boolean).join(', ') : pl.nome)}</b><small>${esc(legenda(pl)[0])}</small></div>`;
     d.onclick = (e) => {
-      if ((e.target as HTMLElement).classList.contains('x')) { atualizarProjeto(removeFromProject(obterProjeto(), 'planos', pl.id)); return; }
+      if ((e.target as HTMLElement).classList.contains('x')) { if (confirm(t('confirmarPlano'))) atualizarProjeto(removeFromProject(obterProjeto(), 'planos', pl.id)); return; }
       if (pl.posicao && pl.rotacao) {
         Object.assign(estado.camera, { x: pl.posicao[0], altura: pl.posicao[1], z: pl.posicao[2], pan: pl.rotacao[0], tilt: pl.rotacao[1], roll: pl.rotacao[2], focal: pl.focal ?? estado.camera.focal });
         sincronizarControles(); atualizarCamera(); salvarLocal();
@@ -766,8 +794,38 @@ $('baixarPlantaPng').addEventListener('click', () => {
   im.src = url;
 });
 
+const cenaAtual = () => ({ camera: estado.camera, itens: estado.itens, movimento: estado.movimento, sol: estado.sol, referencia: estado.referencia });
+function tudoDeNovo() {
+  reconstruirCena(); sincronizarControles(); atualizarCamera(); mostrarDia(); desenharTrajeto(); mostrarReferencia();
+}
+const historico = criarHistorico(cenaAtual, (cena) => {
+  cenaDeExemplo = false;
+  Object.assign(estado, cena);
+  if (!estado.itens.some((i) => i.id === selecionado)) selecionado = null;
+  tudoDeNovo(); salvarLocal();
+}, () => {
+  ($('desfazer') as HTMLButtonElement).disabled = !historico.podeDesfazer();
+  ($('refazer') as HTMLButtonElement).disabled = !historico.podeRefazer();
+});
+const passo = (ir: () => boolean) => { if (!tocando && !arrasto) ir(); };
+$('desfazer').addEventListener('click', () => passo(historico.desfazer));
+$('refazer').addEventListener('click', () => passo(historico.refazer));
+addEventListener('keydown', (e) => {
+  const alvo = e.target as HTMLElement, tecla = e.key.toLowerCase();
+  const escrevendo = alvo.matches('textarea, select, [contenteditable], input:not([type=range]):not([type=checkbox]):not([type=color])');
+  if (escrevendo || e.altKey) return;
+  if (e.ctrlKey || e.metaKey) {
+    if (tecla === 'z') passo(e.shiftKey ? historico.refazer : historico.desfazer);
+    else if (tecla === 'y') passo(historico.refazer);
+    else if (tecla === 'd' && selecionado !== null) duplicar();
+    else return;
+    e.preventDefault();
+  } else if ((tecla === 'delete' || tecla === 'backspace') && selecionado !== null) { remover(); e.preventDefault(); }
+});
+
 function salvarLocal() {
-  const cenaSalva = { camera: estado.camera, itens: estado.itens, movimento: estado.movimento, sol: estado.sol, referencia: estado.referencia };
+  historico.agendar();
+  const cenaSalva = cenaAtual();
   const uid = obterProjeto().extras?.uid;
   clearTimeout((salvarLocal as any)._t);
   (salvarLocal as any)._t = setTimeout(() => {
@@ -822,6 +880,7 @@ async function quadroDoExemplo() {
   if (!foto || !cenaDeExemplo || estado.referencia) return;
   estado.referencia = { imagem: await arquivoParaDataUrl(foto), modo: 'lado', opacidade: 50 };
   mostrarReferencia();
+  historico.absorver();
 }
 
 function redimensionar() {
@@ -892,11 +951,13 @@ aoMudarProjeto((p) => {
   clearTimeout((salvarLocal as any)._t);
   Object.assign(estado, structuredClone(INICIAL));
   if (!carregar(structuredClone(p.extras?.previs))) { estado.itens = []; cenaExemplo(); clearTimeout((salvarLocal as any)._t); }
-  reconstruirCena(); sincronizarControles(); atualizarCamera(); desenharTrajeto(); mostrarReferencia();
+  tudoDeNovo();
+  historico.reiniciar();
 });
 desenharStoryboard(obterProjeto());
 mostrarReferencia();
 redimensionar();
+historico.reiniciar();
 const laco = () => { rSet.render(cena, camSet); rCam.render(cena, camFilme); requestAnimationFrame(laco); };
 laco();
 (window as any).__previs = { estado, atualizarCamera, sincronizarControles };

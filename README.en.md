@@ -1,10 +1,12 @@
 # Previs 3D
 
 [![Tests](https://github.com/anac-borba/Previs-3D/actions/workflows/testes.yml/badge.svg)](https://github.com/anac-borba/Previs-3D/actions/workflows/testes.yml)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)
 ![MIT license](https://img.shields.io/badge/license-MIT-555)
 
 *Leia em português: [README.md](README.md)*
+
+**Status:** stable and complete. From here on, fixes only.
 
 A film previsualization tool that runs in the browser. You build the scene, place the camera and see the exact framing a real lens and sensor would give you. Every shot you save goes into a storyboard with its technical data.
 
@@ -61,14 +63,14 @@ The add-on is tested inside real Blender in CI (`blender/testes/testar_no_blende
 
 ```mermaid
 flowchart LR
-  esc["Lens, sensor,<br/>aspect ratio and distance"] --> opt["optica.js<br/>field of view and frame height"]
+  esc["Lens, sensor,<br/>aspect ratio and distance"] --> opt["optica.ts<br/>field of view and frame height"]
   opt --> cena["3D scene<br/>Three.js"]
   cena --> set["Set view<br/>view frustum"]
   cena --> cam["Camera view<br/>letterbox and rule-of-thirds grid"]
   cam --> sb["Storyboard as PNG"]
 ```
 
-The core math is in [`optica.js`](optica.js):
+The core math is in [`src/optica.ts`](src/optica.ts):
 
 - field of view: `2 · atan(sensor dimension / (2 · focal length))`;
 - frame height at distance `d`: `2 · d · tan(vertical FOV / 2)`;

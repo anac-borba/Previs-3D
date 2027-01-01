@@ -51,7 +51,23 @@ const gama = (g: number) => ({
 });
 const espelhar = (f: (v: number) => number) => (v: number) => (v < 0 ? -f(-v) : f(v));
 
-export const LOGC3 = { cut: 0.010591, a: 5.555556, b: 0.052272, c: 0.24719, d: 0.385537, e: 5.367655, f: 0.092809 };
+export interface ConstantesLogC3 { cut: number; a: number; b: number; c: number; d: number; e: number; f: number }
+/** A curva LogC3 muda com o índice de exposição (EI) da câmera. Constantes publicadas pela ARRI para SUP 3.x. */
+export const LOGC3_POR_EI: Record<number, ConstantesLogC3> = {
+  160: { cut: 0.005561, a: 5.555556, b: 0.080216, c: 0.269036, d: 0.381991, e: 5.842037, f: 0.092778 },
+  200: { cut: 0.006208, a: 5.555556, b: 0.076621, c: 0.266007, d: 0.382478, e: 5.776265, f: 0.092782 },
+  250: { cut: 0.006871, a: 5.555556, b: 0.072941, c: 0.262978, d: 0.382966, e: 5.710494, f: 0.092786 },
+  320: { cut: 0.007622, a: 5.555556, b: 0.068768, c: 0.259627, d: 0.383508, e: 5.637732, f: 0.092791 },
+  400: { cut: 0.008318, a: 5.555556, b: 0.064901, c: 0.256598, d: 0.383999, e: 5.57196, f: 0.092795 },
+  500: { cut: 0.009031, a: 5.555556, b: 0.060939, c: 0.253569, d: 0.384493, e: 5.506188, f: 0.0928 },
+  640: { cut: 0.00984, a: 5.555556, b: 0.056443, c: 0.250219, d: 0.38504, e: 5.433426, f: 0.092805 },
+  800: { cut: 0.010591, a: 5.555556, b: 0.052272, c: 0.24719, d: 0.385537, e: 5.367655, f: 0.092809 },
+  1000: { cut: 0.011361, a: 5.555556, b: 0.047996, c: 0.244161, d: 0.386036, e: 5.301883, f: 0.092814 },
+  1280: { cut: 0.012235, a: 5.555556, b: 0.043137, c: 0.24081, d: 0.38659, e: 5.229121, f: 0.092819 },
+  1600: { cut: 0.013047, a: 5.555556, b: 0.038625, c: 0.237781, d: 0.387093, e: 5.16335, f: 0.092824 },
+};
+export const LOGC3 = LOGC3_POR_EI[800];
+export const idLogC3 = (ei: number) => (ei === 800 ? 'logc3' : `logc3-ei${ei}`);
 
 export const LOGC4 = (() => {
   const a = (2 ** 18 - 16) / 117.45, b = (1023 - 95) / 1023, c = 95 / 1023;
@@ -60,7 +76,8 @@ export const LOGC4 = (() => {
   return { a, b, c, s, t };
 })();
 
-// A entrada da curva da Canon é a reflexão dividida por 0,9: o branco de 90% entra como 1.
+// A entrada das curvas da Canon é a reflexão dividida por 0,9: o branco de 90% entra como 1.
+export const CLOG2 = { a: 87.09937546, b: 0.24136077, meio: 0.092864125, branco: 0.9 };
 export const CLOG3 = { a: 14.98325, b: 0.36726845, baixo: 0.12783901, alto: 0.12240537, incl: 1.9754798, meio: 0.12512219, corte: 0.014, corteBaixo: 0.097465473, corteAlto: 0.15277891, branco: 0.9 };
 
 export const APPLE_LOG = (() => {
@@ -72,6 +89,12 @@ export const ACES_CCT = { xb: 0.0078125, yb: 0.155251141552511, a: 10.5402377416
 const MEIO_MAX = 65504;
 const LIMITE_LOG = (Math.log2(MEIO_MAX) + 9.72) / 17.52;
 
+const curvaLogC3 = (ei: number, { cut, a, b, c, d, e, f }: ConstantesLogC3): Curva => ({
+  id: idLogC3(ei), nome: `ARRI LogC3 (EI ${ei})`,
+  paraLinear: (t) => (t > e * cut + f ? (10 ** ((t - d) / c) - b) / a : (t - f) / e),
+  deLinear: (x) => (x > cut ? c * Math.log10(a * x + b) + d : e * x + f),
+});
+
 export const CURVAS: Record<string, Curva> = {
   linear: { id: 'linear', nome: 'Linear', paraLinear: (v) => v, deLinear: (v) => v },
   srgb: { id: 'srgb', nome: 'sRGB', paraLinear: srgbParaLinear, deLinear: srgbDeLinear },
@@ -79,17 +102,7 @@ export const CURVAS: Record<string, Curva> = {
   g24: { id: 'g24', nome: 'Gama 2.4 (Rec.1886)', ...gama(2.4) },
   g22: { id: 'g22', nome: 'Gama 2.2', ...gama(2.2) },
   g26: { id: 'g26', nome: 'Gama 2.6', ...gama(2.6) },
-  logc3: {
-    id: 'logc3', nome: 'ARRI LogC3 (EI 800)',
-    paraLinear: (t) => {
-      const { cut, a, b, c, d, e, f } = LOGC3;
-      return t > e * cut + f ? (10 ** ((t - d) / c) - b) / a : (t - f) / e;
-    },
-    deLinear: (x) => {
-      const { cut, a, b, c, d, e, f } = LOGC3;
-      return x > cut ? c * Math.log10(a * x + b) + d : e * x + f;
-    },
-  },
+  ...Object.fromEntries(Object.entries(LOGC3_POR_EI).map(([ei, k]) => [idLogC3(+ei), curvaLogC3(+ei, k)])),
   logc4: {
     id: 'logc4', nome: 'ARRI LogC4',
     paraLinear: (E) => {
@@ -119,6 +132,17 @@ export const CURVAS: Record<string, Curva> = {
     deLinear: (x) => {
       const v = x + 0.01;
       return v < 0 ? v * 15.1927 : 0.224282 * Math.log10(v * 155.975327 + 1);
+    },
+  },
+  clog2: {
+    id: 'clog2', nome: 'Canon Log 2',
+    paraLinear: (v) => {
+      const { a, b, meio, branco } = CLOG2;
+      return (Math.sign(v - meio) * (10 ** (Math.abs(v - meio) / b) - 1) / a) * branco;
+    },
+    deLinear: (x) => {
+      const { a, b, meio, branco } = CLOG2;
+      return meio + Math.sign(x) * b * Math.log10((a * Math.abs(x)) / branco + 1);
     },
   },
   clog3: {
@@ -181,9 +205,14 @@ export const ESPACOS: Record<string, EspacoDeCor> = {
   'sony-slog3-sgamut3cine': { id: 'sony-slog3-sgamut3cine', nome: 'Sony S-Log3 / S-Gamut3.Cine', tipo: 'camera', gamut: 'sgamut3cine', curva: 'slog3' },
   'panasonic-vlog-vgamut': { id: 'panasonic-vlog-vgamut', nome: 'Panasonic V-Log / V-Gamut', tipo: 'camera', gamut: 'vgamut', curva: 'vlog' },
   'red-log3g10-rwg': { id: 'red-log3g10-rwg', nome: 'RED Log3G10 / RWG', tipo: 'camera', gamut: 'rwg', curva: 'log3g10' },
+  'canon-clog2-cgamut': { id: 'canon-clog2-cgamut', nome: 'Canon Log 2 / Cinema Gamut', tipo: 'camera', gamut: 'cgamut', curva: 'clog2' },
   'canon-clog3-cgamut': { id: 'canon-clog3-cgamut', nome: 'Canon Log 3 / Cinema Gamut', tipo: 'camera', gamut: 'cgamut', curva: 'clog3' },
   'apple-log-rec2020': { id: 'apple-log-rec2020', nome: 'Apple Log / Rec.2020', tipo: 'camera', gamut: 'rec2020', curva: 'applelog' },
   'apple-log2-applewg': { id: 'apple-log2-applewg', nome: 'Apple Log 2 / Apple Wide Gamut', tipo: 'camera', gamut: 'applewg', curva: 'applelog' },
+  ...Object.fromEntries(Object.keys(LOGC3_POR_EI).map(Number).filter((ei) => ei !== 800).map((ei) => {
+    const id = `arri-logc3-ei${ei}-awg3`;
+    return [id, { id, nome: `ARRI LogC3 (EI ${ei}) / AWG3`, tipo: 'camera', gamut: 'awg3', curva: idLogC3(ei) } satisfies EspacoDeCor];
+  })),
   'aces2065-1': { id: 'aces2065-1', nome: 'ACES2065-1', tipo: 'aces', gamut: 'ap0', curva: 'linear' },
   acescg: { id: 'acescg', nome: 'ACEScg', tipo: 'aces', gamut: 'ap1', curva: 'linear' },
   acescct: { id: 'acescct', nome: 'ACEScct', tipo: 'aces', gamut: 'ap1', curva: 'acescct' },

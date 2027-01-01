@@ -2,8 +2,12 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
-## Próxima versão
+## 2.6.0 — 2027-01-01
 
+- Desfazer e refazer, com botão e com teclado (Ctrl ou ⌘ + Z), para tudo o que muda na cena: itens, câmera, luz, sol, movimento e quadro de referência.
+- Duplicar o item escolhido (Ctrl ou ⌘ + D), remover com a tecla Delete e começar com a cena vazia.
+- Remover um plano do storyboard pede confirmação.
+- Quem recebe o link da ferramenta no LinkedIn ou no WhatsApp vê uma imagem dela.
 - Exportação em USD (`.usda`), com o set, os atores, as luzes e uma câmera por plano, na mesma sequência do `.otio`. Abre no Blender, no Houdini, no Maya e no Unreal. A força das luzes é calculada: uma parede branca renderizada no Blender recebeu dos refletores a claridade da página, com 2% de diferença. O sol segue a norma do USD, que o Blender lê quatro vezes mais forte e com o dobro do tamanho. O add-on ganhou uma importação de USD que acerta isso e a luz ambiente.
 - Os controles da câmera viraram réguas que giram como o anel de uma lente, com inércia, limite e parada suave. A focal usa escala de lente, e, com lente fixa, a régua mostra só as focais da série. Teclado e leitor de tela continuam funcionando.
 - Correção: os dados do plano passavam por cima da imagem e saíam do quadro. Agora ficam em uma linha embaixo dela.

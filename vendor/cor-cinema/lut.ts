@@ -23,7 +23,12 @@ export interface ImageStats {
   quantis: number[];
   faixas: Faixa[];
   desvio: { a: number; b: number };
+  /** Covariância de a e b em torno da cor média de cada faixa de luz: [aa, ab, bb]. */
+  covariancia?: Simetrica;
 }
+
+/** Matriz simétrica 2×2: [aa, ab, bb]. */
+export type Simetrica = [number, number, number];
 
 export type ColorFn = (r: number, g: number, b: number) => Rgb;
 export type Interpolacao = 'trilinear' | 'tetraedrica';
@@ -71,9 +76,17 @@ export function imageStats(img: ImageLike, maxAmostras = 120000): ImageStats {
   const quantis: number[] = [];
   for (let q = 0; q <= 100; q++) quantis.push(Ls[Math.min(Ls.length - 1, Math.round((q / 100) * (Ls.length - 1)))]);
   const ma = sa / k, mb = sb / k;
+  const faixas = soma.map((s) => (s.w > 1e-6 ? { a: s.a / s.w, b: s.b / s.w, peso: s.w / k } : { a: ma, b: mb, peso: 0 }));
+  let aa = 0, ab = 0, bb = 0;
+  for (let i = 0; i < n; i += passo) {
+    const p = i * 4, [L, a, b] = rgbToLab(img.data[p] / 255, img.data[p + 1] / 255, img.data[p + 2] / 255);
+    const [ca, cb] = corDaFaixa(faixas, L), da = a - ca, db = b - cb;
+    aa += da * da; ab += da * db; bb += db * db;
+  }
   return {
     quantis,
-    faixas: soma.map((s) => (s.w > 1e-6 ? { a: s.a / s.w, b: s.b / s.w, peso: s.w / k } : { a: ma, b: mb, peso: 0 })),
+    faixas,
+    covariancia: [aa / k + 1e-3, ab / k, bb / k + 1e-3],
     desvio: { a: Math.sqrt(Math.max(1e-6, sa2 / k - ma * ma)), b: Math.sqrt(Math.max(1e-6, sb2 / k - mb * mb)) },
   };
 }
@@ -92,24 +105,78 @@ function quantil(quantis: number[], p: number) {
   return quantis[i] + (quantis[i + 1] - quantis[i]) * (x - i);
 }
 
-function corDaFaixa(est: ImageStats, L: number): [number, number] {
+function corDaFaixa(faixas: Faixa[], L: number): [number, number] {
   const w = pesos(L);
   let sw = 0, a = 0, b = 0;
-  w.forEach((v, j) => { sw += v; a += v * est.faixas[j].a; b += v * est.faixas[j].b; });
+  w.forEach((v, j) => { sw += v; a += v * faixas[j].a; b += v * faixas[j].b; });
   return [a / sw, b / sw];
 }
+
+const inversa = ([a, b, c]: Simetrica): Simetrica => { const d = a * c - b * b; return [c / d, -b / d, a / d]; };
+const raiz = ([a, b, c]: Simetrica): Simetrica => {
+  const s = Math.sqrt(Math.max(0, a * c - b * b)), t = Math.sqrt(a + c + 2 * s);
+  return [(a + s) / t, b / t, (c + s) / t];
+};
+/** p · q · p, com p e q simétricas. */
+const cercar = ([a, b, c]: Simetrica, [d, e, f]: Simetrica): Simetrica => [
+  a * (a * d + b * e) + b * (a * e + b * f),
+  b * (a * d + b * e) + c * (a * e + b * f),
+  b * (b * d + c * e) + c * (b * e + c * f),
+];
+function limitar([a, b, c]: Simetrica, min: number, max: number): Simetrica {
+  const m = (a + c) / 2, d = Math.hypot((a - c) / 2, b), corta = (v: number) => Math.max(min, Math.min(max, v));
+  if (d < 1e-9) return [corta(m), 0, corta(m)];
+  const M = (corta(m + d) + corta(m - d)) / 2, D = (corta(m + d) - corta(m - d)) / 2, x = (a - c) / 2 / d, y = b / d;
+  return [M + D * x, D * y, M - D * x];
+}
+
+/**
+ * Transformação linear de Monge-Kantorovitch entre duas covariâncias (Pitié e Kokaram, 2007): leva uma distribuição à outra
+ * mudando as cores o mínimo possível, e trata a e b juntos, em vez de um canal por vez.
+ */
+export function mongeKantorovitch(de: Simetrica, para: Simetrica): Simetrica {
+  const r = raiz(de);
+  return cercar(inversa(r), raiz(cercar(r, para)));
+}
+
+/**
+ * A curva de luminosidade que leva o histograma do material ao da referência, com a inclinação limitada. Sem o limite, um tom
+ * que cobre um céu inteiro é esticado mais de dez vezes quando a referência quase não tem esse tom, e o que era liso ganha manchas.
+ * O limite acompanha a diferença de contraste entre as duas imagens, para não prender um material em log.
+ */
+function curvaDeLuz(ref: number[], alvo: number[]): (L: number) => number {
+  const faixa = (q: number[]) => q[95] - q[5];
+  const maximo = Math.max(1.5, 1.1 * faixa(ref) / Math.max(1, faixa(alvo)));
+  const exata = Array.from({ length: 101 }, (_, L) => quantil(ref, cdf(alvo, L)));
+  const curva = [exata[0]];
+  for (let L = 1; L <= 100; L++) curva.push(curva[L - 1] + Math.min(maximo, exata[L] - exata[L - 1]));
+  const ler = (L: number) => { const x = Math.max(0, Math.min(100, L)), i = Math.min(99, Math.floor(x)); return curva[i] + (curva[i + 1] - curva[i]) * (x - i); };
+  const sobra = alvo.reduce((s, L, i) => s + ref[i] - ler(L), 0) / alvo.length;
+  if (curva.every((v, L) => Math.abs(v - exata[L]) < 1e-9)) return (L) => quantil(ref, cdf(alvo, L));
+  return (L) => Math.max(0, Math.min(100, ler(L) + sobra));
+}
+
+/**
+ * Quanto a cor do material pode ser ampliada. Em material quase cinza, a variação que sobra é o degrau dos 8 bits,
+ * e ampliar esse degrau cria faixas de cor: o ganho fica em 1 até 1,5 de desvio em Lab e chega a 3 a partir de 3.
+ */
+const ganhoMaximo = ([aa, , bb]: Simetrica) => 1 + 2 * Math.max(0, Math.min(1, (Math.sqrt((aa + bb) / 2) - 1.5) / 1.5));
 
 export function createTransfer(ref: ImageStats, alvo: ImageStats, opcoes: { contraste?: number } = {}): ColorFn {
   const contraste = opcoes.contraste ?? 1;
   const razao = (r: number, t: number) => Math.max(0.5, Math.min(2, r / t));
-  const ka = razao(ref.desvio.a, alvo.desvio.a), kb = razao(ref.desvio.b, alvo.desvio.b);
+  const [aa, ab, bb]: Simetrica = ref.covariancia && alvo.covariancia
+    ? limitar(mongeKantorovitch(alvo.covariancia, ref.covariancia), 1 / 3, ganhoMaximo(alvo.covariancia))
+    : [razao(ref.desvio.a, alvo.desvio.a), 0, razao(ref.desvio.b, alvo.desvio.b)];
+  const luz = curvaDeLuz(ref.quantis, alvo.quantis);
   return (r, g, b) => {
-    const [L, a, bb] = rgbToLab(r, g, b);
-    const Lm = quantil(ref.quantis, cdf(alvo.quantis, L));
+    const [L, a, c] = rgbToLab(r, g, b);
+    const Lm = luz(L);
     const L2 = L + (Lm - L) * contraste;
-    const [ta, tb] = corDaFaixa(alvo, L);
-    const [ra, rb] = corDaFaixa(ref, L2);
-    return labToRgb(L2, (a - ta) * ka + ra, (bb - tb) * kb + rb);
+    const [ta, tb] = corDaFaixa(alvo.faixas, L);
+    const [ra, rb] = corDaFaixa(ref.faixas, L2);
+    const da = a - ta, db = c - tb;
+    return labToRgb(L2, da * aa + db * ab + ra, da * ab + db * bb + rb);
   };
 }
 

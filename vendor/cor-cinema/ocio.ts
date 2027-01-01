@@ -1,7 +1,7 @@
 import { parseDocument, isMap, isSeq, isScalar, type Node } from 'yaml';
 import { CURVAS, GAMUTS, criarConversao, inverter, matrizRgbParaXYZ, matrizAdaptacao, multiplicar, aplicarMatriz, type Rgb, type Matriz } from './espacos.js';
 import { applyCdl } from './cdl.js';
-import { parseCubeFile, applyCubeFile, invertCube1d, type ArquivoCube } from './cube.js';
+import { parseCubeFile, parseSpi1d, parseSpi3d, applyCubeFile, invertCube1d, invertCube3d, type ArquivoCube } from './cube.js';
 import { aces2Renderizacao, type Primarias } from './aces2.js';
 
 export type Fn = (rgb: Rgb) => Rgb;
@@ -254,6 +254,8 @@ export const BUILTINS: Record<string, () => [Fn, Fn]> = {
   'SONY_SLOG3-SGAMUT3.CINE_to_ACES2065-1': () => paraAces('sony-slog3-sgamut3cine'),
   'PANASONIC_VLOG-VGAMUT_to_ACES2065-1': () => paraAces('panasonic-vlog-vgamut'),
   'RED_LOG3G10-RWG_to_ACES2065-1': () => paraAces('red-log3g10-rwg'),
+  'CANON_CLOG2-CGAMUT_to_ACES2065-1': () => codigoLimitado(paraAces('canon-clog2-cgamut')),
+  'CURVE - CANON_CLOG2_to_LINEAR': () => codigoLimitado([porCanal(CURVAS.clog2.paraLinear), porCanal(CURVAS.clog2.deLinear)]),
   'CANON_CLOG3-CGAMUT_to_ACES2065-1': () => codigoLimitado(paraAces('canon-clog3-cgamut')),
   'CURVE - CANON_CLOG3_to_LINEAR': () => codigoLimitado([porCanal(CURVAS.clog3.paraLinear), porCanal(CURVAS.clog3.deLinear)]),
   'APPLE_LOG_to_ACES2065-1': () => paraAces('apple-log-rec2020'),
@@ -389,28 +391,45 @@ function localizar(config: ConfigOcio, src: string): string | undefined {
   return undefined;
 }
 
-const ehCube = (config: ConfigOcio, src: string) => /\.cube$/i.test(expandirVariaveis(src, config.variaveis));
+/** Extensões de LUT que `FileTransform` sabe ler. */
+export const EXTENSOES_DE_LUT = /\.(cube|spi1d|spi3d)$/i;
+const LEITORES: Record<string, (texto: string) => ArquivoCube> = { cube: parseCubeFile, spi1d: parseSpi1d, spi3d: parseSpi3d };
+const extensao = (config: ConfigOcio, src: string) => EXTENSOES_DE_LUT.exec(expandirVariaveis(src, config.variaveis))?.[1].toLowerCase();
+
+const inversas = new WeakMap<ArquivoCube, Fn>();
+/** A LUT 1D vem antes da 3D, então na volta a 3D é desfeita primeiro. Montada só quando alguém usa. */
+function inversaDoArquivo(cube: ArquivoCube): Fn {
+  return (rgb) => {
+    let f = inversas.get(cube);
+    if (!f) {
+      const { um, tres } = cube, volta3 = tres && invertCube3d(tres), volta1 = um && invertCube1d(um);
+      inversas.set(cube, f = (v) => { const x = volta3 ? volta3(v) : v; return volta1 ? volta1(x) : x; });
+    }
+    return f(rgb);
+  };
+}
 
 function arquivo(t: Transformacao, config: ConfigOcio | undefined): [Fn, Fn] {
   const src = String(t.src ?? '');
   if (!config) throw new NaoSuportado('FileTransform sem configuração');
-  if (!ehCube(config, src)) throw new NaoSuportado(`FileTransform "${src}" (só .cube)`);
+  const tipo = extensao(config, src);
+  if (!tipo) throw new NaoSuportado(`FileTransform "${src}" (só .cube, .spi1d e .spi3d)`);
   const chave = localizar(config, src);
   if (chave === undefined) throw new ArquivoAusente(src);
   const { cubos } = indice(config.arquivos);
   let cube = cubos.get(chave);
   if (!cube) {
-    try { cube = parseCubeFile(config.arquivos[chave]); } catch (e) { throw new Error(`${chave}: ${(e as Error).message}`); }
+    try { cube = LEITORES[tipo](config.arquivos[chave]); } catch (e) { throw new Error(`${chave}: ${(e as Error).message}`); }
     cubos.set(chave, cube);
   }
   const lido = cube, modo = /^(tetrahedral|best)$/i.test(String(t.interpolation)) ? 'tetraedrica' : 'trilinear';
   return [
     (v) => applyCubeFile(lido, v, modo),
-    lido.tres || !lido.um ? () => { throw new NaoSuportado(`FileTransform invertida com LUT 3D ("${src}")`); } : invertCube1d(lido.um),
+    inversaDoArquivo(lido),
   ];
 }
 
-/** Arquivos `.cube` citados na configuração. `chave` é a entrada de `arquivos` que corresponde a cada um, ou `undefined` se faltar. */
+/** Arquivos de LUT citados na configuração. `chave` é a entrada de `arquivos` que corresponde a cada um, ou `undefined` se faltar. */
 export function referencedFiles(config: ConfigOcio): { src: string; chave?: string }[] {
   const srcs = new Set<string>();
   const visitar = (v: unknown): void => {
@@ -422,7 +441,7 @@ export function referencedFiles(config: ConfigOcio): { src: string; chave?: stri
     }
   };
   visitar(config.espacos); visitar(config.transformacoesDeVista);
-  return [...srcs].filter((s) => ehCube(config, s)).map((src) => ({ src, chave: localizar(config, src) }));
+  return [...srcs].filter((s) => extensao(config, s)).map((src) => ({ src, chave: localizar(config, src) }));
 }
 
 export interface Contexto { config?: ConfigOcio; profundidade?: number }

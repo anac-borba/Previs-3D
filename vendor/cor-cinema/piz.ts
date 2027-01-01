@@ -7,7 +7,7 @@ const TAMANHO_MAPA = 8192;
 
 const corrompido = () => new Error('O arquivo EXR tem um bloco PIZ corrompido.');
 
-function huffman(entrada: Uint8Array, total: number): Uint16Array {
+export function huffman(entrada: Uint8Array, total: number): Uint16Array {
   if (entrada.length < 20) throw corrompido();
   const v = new DataView(entrada.buffer, entrada.byteOffset, entrada.byteLength);
   const primeiro = v.getUint32(0, true), ultimo = v.getUint32(4, true), bitsDados = v.getUint32(12, true);

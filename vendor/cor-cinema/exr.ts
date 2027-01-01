@@ -1,3 +1,4 @@
+import { descomprimirDwa } from './dwa.js';
 import { descomprimirPiz } from './piz.js';
 
 export interface ImagemExr {
@@ -90,7 +91,7 @@ async function lerExr(buffer: ArrayBuffer): Promise<ImagemExr> {
   let p = 8;
   const texto = () => { const ini = p; while (bytes[p] !== 0) if (++p >= bytes.length) throw new ExrCorrompido(); return new TextDecoder().decode(bytes.subarray(ini, p++)); };
   const atributos: Record<string, unknown> = {};
-  let canais: { nome: string; tipo: number; xs: number; ys: number }[] = [];
+  let canais: { nome: string; tipo: number; xs: number; ys: number; linear: boolean }[] = [];
   for (;;) {
     const nome = texto();
     if (!nome) break;
@@ -100,7 +101,7 @@ async function lerExr(buffer: ArrayBuffer): Promise<ImagemExr> {
     if (tipo === 'chlist') {
       while (bytes[p] !== 0 && p < ini + tam) {
         const n = texto(), t = v.getInt32(p, true), xs = v.getInt32(p + 8, true), ys = v.getInt32(p + 12, true);
-        canais.push({ nome: n, tipo: t, xs, ys }); p += 16;
+        canais.push({ nome: n, tipo: t, xs, ys, linear: bytes[p + 4] !== 0 }); p += 16;
       }
     } else if (tipo === 'compression') atributos[nome] = COMPRESSOES[bytes[p]] ?? `desconhecida (${bytes[p]})`;
     else if (tipo === 'box2i') atributos[nome] = [v.getInt32(p, true), v.getInt32(p + 4, true), v.getInt32(p + 8, true), v.getInt32(p + 12, true)];
@@ -113,7 +114,7 @@ async function lerExr(buffer: ArrayBuffer): Promise<ImagemExr> {
   canais = canais.sort((a, b) => (a.nome < b.nome ? -1 : 1));
   if (canais.some((c) => c.xs !== 1 || c.ys !== 1)) throw new ExrNaoSuportado('Canais subamostrados não são suportados.');
   const compressao = String(atributos.compression);
-  if (!['NONE', 'RLE', 'ZIPS', 'ZIP', 'PIZ'].includes(compressao)) throw new ExrNaoSuportado(`A compressão ${compressao} ainda não é suportada. Use PIZ, ZIP, ZIPS, RLE ou sem compressão.`);
+  if (!['NONE', 'RLE', 'ZIPS', 'ZIP', 'PIZ', 'DWAA', 'DWAB'].includes(compressao)) throw new ExrNaoSuportado(`A compressão ${compressao} ainda não é suportada. Use DWAA, DWAB, PIZ, ZIP, ZIPS, RLE ou sem compressão.`);
   const [x0, y0, x1, y1] = atributos.dataWindow as number[];
   const largura = x1 - x0 + 1, altura = y1 - y0 + 1, linhasBloco = LINHAS_POR_BLOCO[compressao];
   if (!canais.length || !(largura >= 1 && altura >= 1 && largura <= MAX_LADO && altura <= MAX_LADO)) throw new ExrCorrompido();
@@ -129,6 +130,11 @@ async function lerExr(buffer: ArrayBuffer): Promise<ImagemExr> {
     if (y < 0 || y >= altura || tam < 0 || ofs + 8 + tam > bytes.length) throw new ExrCorrompido();
     const linhas = Math.min(linhasBloco, altura - y);
     const bruto = bytes.slice(ofs + 8, ofs + 8 + tam), esperado = bytesLinha * linhas;
+    if (tam !== esperado && compressao.startsWith('DWA')) {
+      const partes = await descomprimirDwa(bruto, largura, linhas, canais, { inflar, desfazerPreditor, rle, half: TABELA_HALF });
+      canais.forEach((c, i) => saida[c.nome].set(partes[i], y * largura));
+      continue;
+    }
     let dados: Uint8Array;
     if (tam === esperado) dados = bruto;
     else if (compressao === 'NONE') throw new ExrCorrompido();
