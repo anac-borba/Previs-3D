@@ -19,6 +19,15 @@ Os projetos das quatro ferramentas ficam na **[central do Lumière](https://anac
 
 Faz parte do **[Projeto Lumière](https://anac-borba.github.io/projeto-lumiere/)**: as quatro ferramentas compartilham um arquivo de projeto `.lumiere` e a biblioteca de cor [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote). Interface em português e inglês, modo claro e escuro, funciona offline. Código em TypeScript.
 
+## Novo na versão 2.8
+
+- **Encenação.** Cômodo com as medidas reais, trilho, dolly e grua com percurso e altura, movimento de câmera com vários pontos e atores que andam durante o plano.
+- **Foco.** Abertura e distância de foco da lente escolhida, com a profundidade de campo em metros e o desfoque na imagem.
+- **Diálogo.** O eixo entre dois atores aparece na cena, e um aviso mostra quando a câmera cruza a linha dos 180°. A cobertura inteira (geral, dois por cima do ombro e dois closes) é montada de uma vez.
+- **Modelos .glb** seus na cena, guardados no navegador.
+- **Celular como visor.** Num celular, a câmera virtual gira com o aparelho.
+- Som no Animatic, uma trilha por projeto, também no vídeo baixado.
+
 ## Novo na versão 2.7
 
 - **Animatic.** Toca os planos salvos em sequência, cada um com a sua duração e o seu movimento de câmera, e baixa o resultado em vídeo.

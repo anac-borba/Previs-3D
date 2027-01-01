@@ -17,6 +17,15 @@ A film previsualization tool that runs in the browser. You build the scene, plac
 
 Part of **[The Lumière project](https://anac-borba.github.io/en/projeto-lumiere/)**: the four tools share a `.lumiere` project file and the [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote) color library. Portuguese and English interface, light and dark mode, works offline. Written in TypeScript.
 
+## New in 2.8
+
+- **Staging.** Room with real measurements, track, dolly and crane with path and height, camera moves with several points, and actors who walk during the shot.
+- **Focus.** Aperture and focus distance for the chosen lens, with depth of field in meters and blur in the image.
+- **Dialogue.** The line between two actors shows in the scene, with a warning when the camera crosses the 180° line. Full coverage (master, two over-the-shoulders and two close-ups) is set up at once.
+- **Your own .glb models** in the scene, kept in the browser.
+- **Phone as viewfinder.** On a phone, the virtual camera turns with the device.
+- Sound in the Animatic, one track per project, also in the downloaded video.
+
 ## New in 2.7
 
 - **Animatic.** Plays the saved shots in sequence, each with its own length and camera move, and downloads the result as a video.

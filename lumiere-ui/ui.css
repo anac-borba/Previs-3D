@@ -52,3 +52,13 @@ input[type=range]::-moz-range-thumb{width:5px;height:16px;border:0;border-radius
 @media (max-width:1080px){.lm-topo{grid-template-columns:auto 1fr auto;height:auto;padding:8px 18px 0}.lm-fluxo{order:4;grid-column:1/-1;overflow-x:auto;scrollbar-width:none;gap:22px;padding-bottom:6px}.lm-projeto{order:2}.lm-botoes{order:3}}
 @media (max-width:560px){.lm-topo{gap:0 8px}.lm-projeto input:not([type=file]){width:100%}}
 .lm-oculto{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#lm-ajuda{font-weight:700}
+.lm-tour{position:fixed;z-index:55;width:min(310px,calc(100vw - 24px));background:var(--texto);color:var(--fundo);padding:16px 18px 14px;box-shadow:0 0 0 1px color-mix(in srgb,var(--fundo) 40%,var(--texto))}
+.lm-tour p{margin:0 0 14px;font-size:16px;line-height:1.45}
+.lm-tour div{display:flex;align-items:center;gap:8px}
+.lm-tour small{margin-right:auto;font-size:14px;opacity:.75}
+.lm-tour button{background:none;border-color:transparent;color:inherit}
+.lm-tour button.primario,.lm-tour button.primario:hover:enabled{background:var(--fundo)!important;color:var(--texto)!important}
+.lm-tour button:focus-visible{outline:2px solid var(--fundo);outline-offset:2px}
+.lm-alvo{outline:2px solid var(--texto)!important;outline-offset:4px}
+@media (max-width:619px){.lm-tour{left:12px;right:12px;bottom:12px;width:auto}}

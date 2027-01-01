@@ -421,3 +421,31 @@ test('encenação: foco, diálogo, cômodo, percurso, modelo 3D e som', { timeou
     assert.deepEqual(erros, []);
   } finally { await b.close(); servidor.close(); }
 });
+
+test('tour: passa pelos passos, fecha com Esc e não volta sozinho', async () => {
+  const servidor = await servir('site');
+  const b = await pw[NAVEGADOR].launch(NAVEGADOR === 'chromium' ? CHROMIUM : {});
+  try {
+    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1280, height: 800 } }), erros = [];
+    p.on('pageerror', (e) => erros.push(e.message));
+    await p.goto(`http://localhost:${servidor.address().port}/`);
+    await p.waitForSelector('html[data-pronto]');
+    await p.click('#lm-ajuda');
+    await p.waitForSelector('.lm-tour');
+    const passos = Number((await p.textContent('.lm-tour small')).split('/')[1]), textos = new Set();
+    for (let i = 0; i < passos; i++) {
+      textos.add(await p.textContent('.lm-tour p'));
+      assert.equal(await p.locator('.lm-alvo').count(), 1);
+      const q = await p.locator('.lm-tour').boundingBox();
+      assert.ok(q.x >= 0 && q.y >= 0 && q.x + q.width <= 1280 && q.y + q.height <= 800, `passo ${i + 1} fora da tela`);
+      await p.click('[data-tour=proximo]');
+    }
+    assert.ok(passos >= 3 && textos.size === passos);
+    assert.equal(await p.locator('.lm-tour, .lm-alvo').count(), 0);
+    await p.click('#lm-ajuda');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.lm-tour').count(), 0);
+    assert.ok(await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('lumiere:tour:'))));
+    assert.deepEqual(erros, []);
+  } finally { await b.close(); servidor.close(); }
+});

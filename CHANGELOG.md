@@ -2,6 +2,16 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
+## 2.8.0 — 2027-01-01
+
+- **Encenação.** Cômodo com as medidas reais, trilho, dolly e grua com percurso e altura, movimento de câmera com vários pontos e atores que andam durante o plano.
+- **Foco.** Abertura e distância de foco da lente escolhida, com a profundidade de campo em metros e o desfoque na imagem.
+- **Diálogo.** O eixo entre dois atores aparece na cena, e um aviso mostra quando a câmera cruza a linha dos 180°. A cobertura inteira (geral, dois por cima do ombro e dois closes) é montada de uma vez.
+- **Modelos .glb** seus na cena, guardados no navegador.
+- **Celular como visor.** Num celular, a câmera virtual gira com o aparelho.
+- Som no Animatic, uma trilha por projeto, também no vídeo baixado.
+- Um passeio curto pela ferramenta na primeira visita, e de novo no botão "?".
+
 ## 2.7.0 — 2027-01-01
 
 - **Animatic.** Toca os planos salvos em sequência, cada um com a sua duração e o seu movimento de câmera, e baixa o resultado em vídeo.

@@ -1,5 +1,6 @@
 import { addToProject, removeFromProject, novoId, type Plano, type Projeto } from 'cor-cinema';
 import { esc, imagem, iniciar, arquivoParaDataUrl, miniatura, t, idiomaAtual, avisar, baixar, obterProjeto, atualizarProjeto, aoMudarProjeto } from '../lumiere-ui/ui';
+import { criarTour } from '../lumiere-ui/tour';
 import * as O from './optica';
 import { ESQUEMAS, posicionar, razaoDeContraste, diagramaSvg, type Funcao } from './luz';
 import { shootingOrder, toOtio } from 'cor-cinema';
@@ -75,6 +76,13 @@ let leitura: { fov: ReturnType<typeof O.campoDeVisao>; ff: number; sujeito: { no
 let tocando = 0, vez = 0;
 
 iniciar({ ferramenta: 'previs', titulo: { pt: 'Previs 3D', en: '3D Previs' }, textos: TEXTOS, offline: './sw.js', aoTrocarIdioma: () => { animatic.traduzir(); preencherSelects(); desenharLista(); desenharProps(); desenharHud(); desenharStoryboard(obterProjeto()); mostrarDia(); } });
+criarTour('previs', [
+  { alvo: '#vCam', pt: 'O que a câmera vê, já no formato do filme. Arraste para mudar o enquadramento.', en: 'What the camera sees, in the film’s format. Drag to change the framing.' },
+  { alvo: '#trocarVistas', pt: 'Troque para ver o cenário de fora e arrastar atores, objetos e luzes.', en: 'Switch to see the set from outside and drag actors, objects and lights.' },
+  { alvo: '#lente', pt: 'Troque a câmera e a lente. O quadro muda como mudaria no set.', en: 'Change the camera and lens. The frame changes as it would on set.' },
+  { alvo: '.abas', pt: 'Aqui ficam luz, sol, foco, diálogo e movimento de câmera.', en: 'Light, sun, focus, dialogue and camera movement live here.' },
+  { alvo: '#lm-menu', pt: 'O plano salvo fica no projeto e segue para as outras ferramentas.', en: 'A saved shot stays in the project and moves on to the other tools.' },
+]);
 
 const sensorDe = (id: string): O.Sensor => O.CAMERAS.find((c) => c.id === id)?.sensor ?? O.SENSORES[id] ?? O.SENSORES['Super 35'];
 const nomeDoSensor = (id: string) => O.CAMERAS.find((c) => c.id === id)?.nome ?? id;
