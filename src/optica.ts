@@ -53,6 +53,14 @@ export function campoDeVisao(focalMm: number, sensor: Sensor, proporcao: number,
   };
 }
 
+/** A focal que dá este ângulo horizontal no sensor e na proporção escolhidos. */
+export function focalDoAngulo(hfovGraus: number, sensor: Sensor, proporcao: number, anamorfico = 1) {
+  return areaUtil(sensor, proporcao, anamorfico)[0] / (2 * Math.tan((hfovGraus * Math.PI) / 360));
+}
+
+export const proporcaoMaisProxima = (valor: number) =>
+  Object.entries(PROPORCOES).reduce((a, b) => (Math.abs(Math.log(b[1] / valor)) < Math.abs(Math.log(a[1] / valor)) ? b : a))[0];
+
 export function alturaDoQuadro(distanciaM: number, fovVerticalGraus: number) {
   return 2 * distanciaM * Math.tan((fovVerticalGraus * Math.PI) / 360);
 }

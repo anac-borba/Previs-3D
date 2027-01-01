@@ -108,6 +108,8 @@ export const TEXTOS: Dicionario = {
   dicas: { pt: 'Dicas', en: 'Tips' },
   dicaTexto: { pt: 'Arraste os itens e a câmera na vista do set. Arraste o fundo para girar a vista e use a roda do mouse para aproximar. Ctrl ou ⌘ + Z desfaz, e + D duplica.', en: 'Drag items and the camera in the set view. Drag the background to orbit and use the mouse wheel to zoom. Ctrl or ⌘ + Z undoes, and + D duplicates.' },
   set: { pt: 'Set', en: 'Set' },
+  recebeuComLente: { pt: 'Quadro do Analisador ao lado do set, com a lente estimada de {f} mm. Desfazer volta à cena de antes.', en: 'Frame from the Analyzer next to the set, with the estimated {f} mm lens. Undo brings back the previous scene.' },
+  recebeuSemLente: { pt: 'Quadro do Analisador ao lado do set. Estime a lente lá para a câmera já vir com ela.', en: 'Frame from the Analyzer next to the set. Estimate the lens there to bring it along.' },
   abrirAnimatic: { pt: 'Animatic', en: 'Animatic' },
   animaticTocar: { pt: 'Tocar', en: 'Play' }, animaticPausar: { pt: 'Pausar', en: 'Pause' },
   animaticGravar: { pt: 'Baixar vídeo', en: 'Download video' }, animaticParar: { pt: 'Cancelar', en: 'Cancel' },

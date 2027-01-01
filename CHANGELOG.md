@@ -2,6 +2,13 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
+## 2.7.0 — 2027-01-01
+
+- **Animatic.** Toca os planos salvos em sequência, cada um com a sua duração e o seu movimento de câmera, e baixa o resultado em vídeo.
+- **Refazer um plano que já existe.** O quadro estudado no Analisador chega ao lado do set, com a lente estimada e a proporção já ajustadas na câmera. Desfazer volta à cena de antes.
+- Correção: um plano com movimento era salvo na posição em que a câmera estava na hora, e não no começo do movimento.
+- Correção: o site guardado para uso sem internet agora se renova com qualquer arquivo que mude, não só com o código.
+
 ## 2.6.0 — 2027-01-01
 
 - Desfazer e refazer, com botão e com teclado (Ctrl ou ⌘ + Z), para tudo o que muda na cena: itens, câmera, luz, sol, movimento e quadro de referência.

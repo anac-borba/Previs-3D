@@ -19,6 +19,11 @@ Os projetos das quatro ferramentas ficam na **[central do Lumière](https://anac
 
 Faz parte do **[Projeto Lumière](https://anac-borba.github.io/projeto-lumiere/)**: as quatro ferramentas compartilham um arquivo de projeto `.lumiere` e a biblioteca de cor [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote). Interface em português e inglês, modo claro e escuro, funciona offline. Código em TypeScript.
 
+## Novo na versão 2.7
+
+- **Animatic.** Toca os planos salvos em sequência, cada um com a sua duração e o seu movimento de câmera, e baixa o resultado em vídeo.
+- **Refazer um plano que já existe.** O quadro estudado no Analisador chega ao lado do set, com a lente estimada e a proporção já ajustadas na câmera. Desfazer volta à cena de antes.
+
 ## Cena em USD
 
 O botão **.usda** exporta o set, os atores, as luzes e uma câmera animada por plano no formato que estúdios usam para passar cenas de um programa a outro (Universal Scene Description). Os planos ficam em sequência na linha do tempo, com a mesma duração do `.otio`.

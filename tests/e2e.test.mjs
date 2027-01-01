@@ -302,3 +302,26 @@ test('animatic: toca os planos em sequência, guarda a duração e baixa o víde
     assert.deepEqual(erros, []);
   } finally { await b.close(); servidor.close(); }
 });
+
+test('recebe do Analisador o quadro com a lente, e desfazer volta à cena de antes', { skip: NAVEGADOR !== 'chromium' }, async () => {
+  const servidor = await servir('site');
+  const b = await pw.chromium.launch({ ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] });
+  try {
+    const p = await b.newPage({ locale: 'pt-BR', viewport: { width: 1300, height: 760 } }), url = `http://localhost:${servidor.address().port}/`;
+    await p.goto(url);
+    await p.waitForSelector('html[data-pronto]');
+    const antes = await p.textContent('#oFocal');
+    await p.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 185; c.height = 100; c.getContext('2d').fillRect(0, 0, 185, 100);
+      localStorage.setItem('lumiere:refazer', JSON.stringify({ imagem: c.toDataURL('image/jpeg'), proporcao: 1.86, hfov: 20, quando: Date.now() }));
+    });
+    await p.goto(url);
+    await p.waitForFunction(() => document.getElementById('proporcao').value === '1.85:1');
+    assert.ok(await p.isVisible('#vRef'));
+    const mm = parseInt(await p.textContent('#oFocal'));
+    assert.ok(mm >= 75 && mm <= 82, `lente ${mm}`);
+    assert.equal(await p.evaluate(() => localStorage.getItem('lumiere:refazer')), null);
+    await p.click('#desfazer');
+    assert.equal(await p.textContent('#oFocal'), antes);
+  } finally { await b.close(); servidor.close(); }
+});

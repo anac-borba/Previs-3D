@@ -1001,6 +1001,24 @@ desenharStoryboard(obterProjeto());
 mostrarReferencia();
 redimensionar();
 historico.reiniciar();
+
+function receberDoAnalisador() {
+  let r: { imagem?: string; proporcao?: number; hfov?: number | null; quando?: number } | null = null;
+  try { r = JSON.parse(localStorage.getItem('lumiere:refazer') ?? 'null'); localStorage.removeItem('lumiere:refazer'); } catch { r = null; }
+  if (!r || !imagem(r.imagem) || !(Date.now() - (r.quando ?? 0) < 600000)) return;
+  cenaDeExemplo = false;
+  const c = estado.camera;
+  c.lente = 'livre';
+  if (Number.isFinite(r.proporcao) && r.proporcao! > 0) c.proporcao = O.proporcaoMaisProxima(r.proporcao!);
+  const mediu = typeof r.hfov === 'number' && r.hfov > 1 && r.hfov < 170;
+  if (mediu) c.focal = Math.round(Math.max(12, Math.min(280, O.focalDoAngulo(r.hfov!, sensorDe(c.sensor), O.PROPORCOES[c.proporcao]))));
+  estado.movimento = { ...estado.movimento, inicio: null, fim: null };
+  estado.referencia = { imagem: r.imagem!, modo: 'lado', opacidade: 50 };
+  tudoDeNovo(); salvarLocal();
+  historico.registrar();
+  avisar(t(mediu ? 'recebeuComLente' : 'recebeuSemLente', { f: c.focal }), 9000);
+}
+receberDoAnalisador();
 const laco = () => { if (!animatic.aberto()) { rSet.render(cena, camSet); rCam.render(cena, camFilme); } requestAnimationFrame(laco); };
 laco();
 (window as any).__previs = { estado, atualizarCamera, sincronizarControles };

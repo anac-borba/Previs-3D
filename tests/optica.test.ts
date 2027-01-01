@@ -53,3 +53,10 @@ test('movimento de câmera começa e termina nos pontos marcados e é suave no m
 test('todas as câmeras do catálogo têm sensor plausível', () => {
   for (const c of O.CAMERAS) assert.ok(c.sensor[0] > 5 && c.sensor[0] < 60 && c.sensor[1] > 4 && c.sensor[1] < 40, c.nome);
 });
+
+test('o ângulo medido num quadro volta à mesma focal em qualquer sensor', () => {
+  for (const nome of Object.keys(O.SENSORES)) for (const a of Object.values(O.PROPORCOES))
+    perto(O.focalDoAngulo(O.campoDeVisao(35, O.SENSORES[nome], a).horizontal, O.SENSORES[nome], a), 35, 1e-6);
+  assert.equal(O.proporcaoMaisProxima(1.34), '4:3');
+  assert.equal(O.proporcaoMaisProxima(2.2), '2.39:1');
+});

@@ -17,6 +17,11 @@ A film previsualization tool that runs in the browser. You build the scene, plac
 
 Part of **[The Lumière project](https://anac-borba.github.io/en/projeto-lumiere/)**: the four tools share a `.lumiere` project file and the [cor-cinema](https://github.com/anac-borba/Gerador-de-LUT/tree/main/pacote) color library. Portuguese and English interface, light and dark mode, works offline. Written in TypeScript.
 
+## New in 2.7
+
+- **Animatic.** Plays the saved shots in sequence, each with its own length and camera move, and downloads the result as a video.
+- **Rebuild an existing shot.** The frame studied in the Analyzer shows up next to the set, with the estimated lens and aspect ratio already on the camera. Undo brings back the previous scene.
+
 ## Scene in USD
 
 The **.usda** button exports the set, the actors, the lights and one animated camera per shot in Universal Scene Description, the format studios use to move scenes between programs. On every change, the official USD library opens the exported file, runs its validators and compares each camera with the project. Spotlight strength matches the page: on a white wall rendered in Blender the difference was 2%. The sun follows the USD spec, but Blender reads it four times stronger and twice as wide: the add-on's "Previs do Lumière em USD" option imports it right.
