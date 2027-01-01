@@ -55,6 +55,7 @@ test('troca câmera e lente, liga o sol, grava um movimento, salva planos e expo
     await p.click('#verOrdem');
     assert.match(await p.textContent('#ordem'), /2 planos em 1 posições/);
     const csv = p.waitForEvent('download');
+    await p.click('[data-painel=exportar]');
     await p.click('#exportarCsv');
     let lista = ''; for await (const c of await (await csv).createReadStream()) lista += c;
     const usd = p.waitForEvent('download');
@@ -323,5 +324,100 @@ test('recebe do Analisador o quadro com a lente, e desfazer volta à cena de ant
     assert.equal(await p.evaluate(() => localStorage.getItem('lumiere:refazer')), null);
     await p.click('#desfazer');
     assert.equal(await p.textContent('#oFocal'), antes);
+  } finally { await b.close(); servidor.close(); }
+});
+
+const caixaGlb = () => {
+  const p = new Float32Array([0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 0, 2]), i = new Uint16Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), bin = Buffer.concat([Buffer.from(p.buffer), Buffer.from(i.buffer)]);
+  const j = { asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }], buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 48 }, { buffer: 0, byteOffset: 48, byteLength: 24 }], accessors: [{ bufferView: 0, componentType: 5126, count: 4, type: 'VEC3', min: [0, 0, 0], max: [2, 4, 2] }, { bufferView: 1, componentType: 5123, count: 12, type: 'SCALAR' }] };
+  let t = Buffer.from(JSON.stringify(j)); t = Buffer.concat([t, Buffer.alloc((4 - (t.length % 4)) % 4, 32)]);
+  const c = (n, tipo) => { const b = Buffer.alloc(8); b.writeUInt32LE(n, 0); b.writeUInt32LE(tipo, 4); return b; }, h = Buffer.alloc(12);
+  h.write('glTF'); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + t.length + bin.length, 8);
+  return Buffer.concat([h, c(t.length, 0x4e4f534a), t, c(bin.length, 0x004e4942), bin]);
+};
+const apito = () => {
+  const n = 8000, b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF'); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(i / 3) * 8000), 44 + i * 2);
+  return b;
+};
+
+test('encenação: foco, diálogo, cômodo, percurso, modelo 3D e som', { timeout: 240000 }, async () => {
+  const servidor = await servir('site');
+  const b = await pw[NAVEGADOR].launch(NAVEGADOR === 'chromium' ? { ...CHROMIUM, args: ['--disable-gpu', '--disable-3d-apis'] } : {});
+  try {
+    const contexto = await b.newContext({ locale: 'pt-BR', viewport: { width: 1300, height: 860 }, acceptDownloads: true }), p = await contexto.newPage(), erros = [];
+    p.on('pageerror', (e) => erros.push(e.message));
+    await p.goto(`http://localhost:${servidor.address().port}/`);
+    await p.waitForSelector('html[data-pronto]');
+    const projeto = () => p.evaluate(() => JSON.parse(localStorage.getItem('lumiere:projeto')));
+
+    await p.click('[data-painel=foco]');
+    await p.selectOption('#abertura', '2');
+    assert.ok(await p.isChecked('#desfoque'));
+    await p.click('#focarAtor');
+    assert.match(await p.textContent('#hud'), /T2, nítido de [\d,]+ a [\d,]+ m/);
+
+    await p.click('[data-painel=dialogo]');
+    await p.click('#eixoAtivo');
+    await p.click('#montarCobertura');
+    await p.waitForFunction(() => document.querySelectorAll('#storyboard .cartao').length === 5);
+    assert.match(await p.textContent('#storyboard'), /Sobre o ombro de Inventor[\s\S]*Close de Robô/);
+    assert.equal(await p.locator('.cartao .alerta').count(), 0, 'a cobertura respeita o eixo');
+    await p.click('#inverterLado');
+    assert.equal(await p.locator('.cartao .alerta').count(), 5);
+    assert.match(await p.textContent('#hud'), /Cruza o eixo/);
+    await p.click('#eixoAtivo');
+
+    await p.click('[data-painel=comodo]');
+    await p.click('#comodoAtivo');
+    await p.fill('#comodoL', '5'); await p.dispatchEvent('#comodoL', 'change');
+    await p.fill('#comodoP', '11'); await p.dispatchEvent('#comodoP', 'change');
+    await p.click('[data-painel=movimento]');
+    await p.click('#marcarInicio');
+    const ir = (x, z) => p.evaluate(([a, c]) => { Object.assign(window.__previs.estado.camera, { x: a, z: c }); window.__previs.atualizarCamera(); }, [x, z]);
+    await ir(1, 3); await p.click('#marcarPonto');
+    await ir(2, 1); await p.click('#marcarFim');
+    assert.match(await p.textContent('#estadoMov'), /Pede dolly com uns \d m de trilho.*Cabe no cômodo/);
+    await ir(4, 1); await p.click('#marcarFim');
+    assert.match(await p.textContent('#estadoMov'), /Não cabe no cômodo/);
+    await p.fill('#duracao', '0.5'); await p.dispatchEvent('#duracao', 'change');
+    await p.click('#tocar');
+    await p.waitForTimeout(1500);
+    await p.click('#limparMov');
+    assert.ok(await p.isEnabled('#desfazer'));
+    await p.click('#desfazer');
+    assert.match(await p.textContent('#estadoMov'), /dolly/, 'desfazer volta a funcionar depois de tocar o movimento');
+    await p.click('#limparMov');
+
+    await p.click('[data-painel=cena]');
+    await p.click('#lista li >> nth=0');
+    await p.click('#pAndar');
+    await p.fill('#pAte0', '2'); await p.dispatchEvent('#pAte0', 'input');
+    await p.setInputFiles('#arquivoModelo', { name: 'pedra.glb', mimeType: 'model/gltf-binary', buffer: caixaGlb() });
+    await p.waitForFunction(() => /pedra/.test(document.querySelector('#lista').textContent));
+    await p.setInputFiles('#arquivoModelo', { name: 'ruim.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('nada') });
+    await p.waitForFunction(() => /Não deu para ler esse modelo/.test(document.body.textContent));
+    await p.click('[data-painel=cena]');
+    await p.click('#salvarPlano');
+    await p.waitForFunction(() => document.querySelectorAll('#storyboard .cartao').length === 6);
+    await p.waitForTimeout(900);
+    const salvo = await projeto(), ultimo = salvo.extras.planos3d[salvo.planos[5].id];
+    assert.equal(ultimo.andam[0].para[0], 2);
+    assert.ok(salvo.extras.previs.itens.some((i) => i.nome === 'pedra' && i.modelo && i.altura === 3));
+
+    await p.click('#abrirAnimatic');
+    await p.waitForSelector('#animatic:visible');
+    await p.setInputFiles('#arquivoSom', { name: 'voz.wav', mimeType: 'audio/wav', buffer: apito() });
+    await p.waitForFunction(() => document.getElementById('somAnimatic').textContent === 'Tirar o som');
+    await p.click('#tocarAnimatic'); await p.waitForTimeout(500); await p.click('#tocarAnimatic');
+    await p.click('#fecharAnimatic');
+    await p.reload();
+    await p.waitForSelector('html[data-pronto]');
+    await p.click('#abrirAnimatic');
+    await p.waitForFunction(() => document.getElementById('somAnimatic').textContent === 'Tirar o som');
+    await p.click('#somAnimatic');
+    assert.equal(await p.textContent('#somAnimatic'), 'Adicionar som');
+    assert.deepEqual(erros, []);
   } finally { await b.close(); servidor.close(); }
 });

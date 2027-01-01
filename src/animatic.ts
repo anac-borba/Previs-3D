@@ -1,10 +1,11 @@
 import type { Plano } from 'cor-cinema';
 import { avisar, baixar, imagem, t } from '../lumiere-ui/ui';
+import { apagar, buscar, guardar } from './guardados';
 import { enquadrar, limitar, MAIOR, MENOR, montarSequencia, trechoEm, type Trecho } from './sequencia';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const FPS = 30, LARGURA = 1280;
-const FORMATOS = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
+const FORMATOS = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'], COM_SOM = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/mp4', 'video/webm'];
 
 interface Opcoes {
   planos: () => Plano[];
@@ -14,6 +15,8 @@ interface Opcoes {
   dados: (plano: Plano) => string;
   /** Desenha o plano em movimento. Devolve null quando não há 3D. */
   desenharPlano: (plano: Plano, fracao: number, largura: number, altura: number) => HTMLCanvasElement | null;
+  vivo: (plano: Plano) => boolean;
+  chaveDoSom: () => string;
   nomeDoArquivo: () => string;
   aoAbrir: () => void;
   aoFechar: () => void;
@@ -22,6 +25,19 @@ interface Opcoes {
 export function criarAnimatic(op: Opcoes) {
   const caixa = $('animatic'), tela = $<HTMLCanvasElement>('telaAnimatic'), g = tela.getContext('2d')!, linha = $<HTMLInputElement>('tempoAnimatic'), quadros = new Map<string, HTMLImageElement>();
   let trechos: Trecho[] = [], total = 0, tempo = 0, tocando = false, gravador: MediaRecorder | null = null, laco = 0, antes = 0, atual = -1, antesDoFoco: HTMLElement | null = null;
+
+  let audio: AudioContext | null = null, som: AudioBuffer | null = null, fonte: AudioBufferSourceNode | null = null, mesa: MediaStreamAudioDestinationNode | null = null;
+  const lerSom = async (b: Blob) => { audio ??= new AudioContext(); som = await audio.decodeAudioData(await b.arrayBuffer()); };
+  function calarSom() { try { fonte?.stop(); } catch { fonte = null; } fonte = null; }
+  function soar() {
+    calarSom();
+    if (!audio || !som || tempo >= som.duration) return;
+    void audio.resume();
+    fonte = audio.createBufferSource(); fonte.buffer = som;
+    fonte.connect(audio.destination);
+    if (mesa) fonte.connect(mesa);
+    fonte.start(0, tempo);
+  }
 
   const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -44,7 +60,7 @@ export function criarAnimatic(op: Opcoes) {
     if (!trechos.length) return;
     const { indice, fracao } = trechoEm(trechos, tempo), { plano } = trechos[indice], q = enquadrar(tela.width, tela.height, plano.proporcao ?? 2.39);
     g.fillStyle = '#000'; g.fillRect(0, 0, tela.width, tela.height);
-    const vivo = plano.movimento && plano.posicao && plano.rotacao ? op.desenharPlano(plano, fracao, Math.round(q.w), Math.round(q.h)) : null, parado = quadros.get(plano.id);
+    const vivo = op.vivo(plano) ? op.desenharPlano(plano, fracao, Math.round(q.w), Math.round(q.h)) : null, parado = quadros.get(plano.id);
     if (vivo) g.drawImage(vivo, q.x, q.y, q.w, q.h);
     else if (parado?.naturalWidth) {
       const r = enquadrar(tela.width, tela.height, parado.naturalWidth / parado.naturalHeight);
@@ -76,7 +92,8 @@ export function criarAnimatic(op: Opcoes) {
     const gravando = !!gravador;
     $('tocarAnimatic').textContent = t(tocando ? 'animaticPausar' : 'animaticTocar');
     $('gravarAnimatic').textContent = t(gravando ? 'animaticParar' : 'animaticGravar');
-    for (const id of ['tocarAnimatic', 'tempoAnimatic', 'duracaoAnimatic', 'dadosAnimatic']) ($(id) as HTMLInputElement).disabled = gravando;
+    $('somAnimatic').textContent = t(som ? 'somTirar' : 'somPor');
+    for (const id of ['somAnimatic', 'tocarAnimatic', 'tempoAnimatic', 'duracaoAnimatic', 'dadosAnimatic']) ($(id) as HTMLInputElement).disabled = gravando;
   }
 
   function passo(agora: number) {
@@ -90,29 +107,31 @@ export function criarAnimatic(op: Opcoes) {
   function tocar() {
     if (tocando || !trechos.length) return;
     if (tempo >= total) tempo = 0;
-    tocando = true; antes = performance.now();
+    tocando = true; antes = performance.now(); soar();
     laco = requestAnimationFrame(passo);
     botoes();
   }
   function pausar() {
-    tocando = false; cancelAnimationFrame(laco);
+    tocando = false; cancelAnimationFrame(laco); calarSom();
     if (gravador?.state === 'recording') gravador.stop();
     botoes();
   }
 
   function gravar() {
     if (gravador) { pausar(); return; }
-    const formato = 'MediaRecorder' in window && FORMATOS.find((f) => MediaRecorder.isTypeSupported(f));
+    const formato = 'MediaRecorder' in window && (som ? COM_SOM : FORMATOS).find((f) => MediaRecorder.isTypeSupported(f));
     if (!formato) { avisar(t('animaticSemVideo'), 6000); return; }
     pausar();
     tempo = 0; desenhar();
-    const partes: Blob[] = [], meu = new MediaRecorder(tela.captureStream(FPS), { mimeType: formato, videoBitsPerSecond: 8_000_000 });
+    const partes: Blob[] = [], fluxo = tela.captureStream(FPS);
+    if (audio && som) { mesa = audio.createMediaStreamDestination(); mesa.stream.getAudioTracks().forEach((f) => fluxo.addTrack(f)); }
+    const meu = new MediaRecorder(fluxo, { mimeType: formato, videoBitsPerSecond: 8_000_000 });
     gravador = meu;
     meu.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
     meu.onstop = () => {
       meu.stream.getTracks().forEach((f) => f.stop());
       const inteiro = tempo >= total;
-      gravador = null; botoes();
+      gravador = null; mesa = null; botoes();
       if (!inteiro) { avisar(t('animaticCancelado')); return; }
       const tipo = formato.split(';')[0];
       baixar(new Blob(partes, { type: tipo }), `${op.nomeDoArquivo()}.${tipo === 'video/mp4' ? 'mp4' : 'webm'}`);
@@ -138,6 +157,8 @@ export function criarAnimatic(op: Opcoes) {
       quadros.set(p.id, im);
     }));
     await document.fonts.load('650 20px Archivo').catch(() => undefined);
+    som = null;
+    void buscar(op.chaveDoSom()).then(async (b) => { if (b) { await lerSom(b).catch(() => undefined); botoes(); } });
     tempo = 0; caixa.hidden = false;
     op.aoAbrir(); montar(); botoes();
     $('tocarAnimatic').focus();
@@ -150,6 +171,18 @@ export function criarAnimatic(op: Opcoes) {
 
   $('tocarAnimatic').addEventListener('click', () => (tocando ? pausar() : tocar()));
   $('gravarAnimatic').addEventListener('click', gravar);
+  $('somAnimatic').addEventListener('click', () => {
+    if (!som) { $('arquivoSom').click(); return; }
+    pausar(); som = null; void apagar(op.chaveDoSom()); botoes();
+  });
+  $('arquivoSom').addEventListener('change', async (e) => {
+    const c = e.target as HTMLInputElement, f = c.files?.[0];
+    c.value = '';
+    if (!f) return;
+    try { await lerSom(f); } catch { avisar(t('somRuim')); return; }
+    await guardar(op.chaveDoSom(), f).catch(() => avisar(t('somNaoGuardou'), 6000));
+    botoes();
+  });
   $('fecharAnimatic').addEventListener('click', fechar);
   linha.addEventListener('input', () => { if (tocando) pausar(); tempo = +linha.value; desenhar(); });
   $('dadosAnimatic').addEventListener('change', desenhar);

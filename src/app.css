@@ -100,3 +100,10 @@ input[type=color].largura-total{width:100%;height:28px;background:none;border:0;
 .cartao .x{position:absolute;right:0;top:4px;border:0;padding:0 4px;color:var(--suave);background:none;font-size:18px;line-height:22px}
 @media (max-width:700px){.cinema,.comandos{padding-inline:18px}.linha-animatic{margin-inline:18px}.comandos .fim{margin-left:0;width:100%}.comandos .fim button{flex:1}}
 @media (max-width:1080px){main.app{height:auto}.leituras{overflow-x:auto;padding-inline:18px}.leitura{flex:none;width:112px}.leitura.larga{width:170px}.vistas{height:min(68vh,620px)}.vistas.comRef{height:min(68vh,420px)}.barra,#storyboard,#ordem{padding-inline:18px}.painel{padding-inline:18px}.dados{padding-inline:18px}#vSet,.trocada #vCam{inset:12px 12px auto auto;width:44vw;max-width:300px}.saidas{padding-bottom:12px}}
+.alerta{color:var(--texto);font-weight:650}
+#hud .alerta::before,.cartao .alerta::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#e5484d}
+.painel.direita{left:auto;right:0}
+.exportar{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.exportar button,.exportar .botao{width:100%;text-align:left}
+.app button[hidden]{display:none}
+@media (max-width:1080px){.barra{min-width:0}.abas{max-width:100%;overflow-x:auto;scrollbar-width:none}.abas button{flex:none;white-space:nowrap}}
