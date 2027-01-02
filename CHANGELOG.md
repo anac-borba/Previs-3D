@@ -2,6 +2,10 @@
 
 Todas as versões do projeto, da mais nova para a mais antiga.
 
+## 2.8.1 — 2027-01-02
+
+- Os controles da câmera não mostram mais uma barra de rolagem clara em janelas de largura média.
+
 ## 2.8.0 — 2027-01-01
 
 - **Encenação.** Cômodo com as medidas reais, trilho, dolly e grua com percurso e altura, movimento de câmera com vários pontos e atores que andam durante o plano.

@@ -107,3 +107,4 @@ input[type=color].largura-total{width:100%;height:28px;background:none;border:0;
 .exportar button,.exportar .botao{width:100%;text-align:left}
 .app button[hidden]{display:none}
 @media (max-width:1080px){.barra{min-width:0}.abas{max-width:100%;overflow-x:auto;scrollbar-width:none}.abas button{flex:none;white-space:nowrap}}
+.leituras{scrollbar-width:none}
